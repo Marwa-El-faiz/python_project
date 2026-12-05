@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Commande VIS-{{ '%05d' % order.id }} — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="breadcrumbs"><a href="{{ url_for('orders.orders') }}">Mes commandes</a> / VIS-{{ '%05d' % order.id }}</div>
+  <div class="page-intro"><p class="eyebrow dark">Suivi de commande</p><h1>Commande VIS-{{ '%05d' % order.id }}</h1>
+    <p>Passée le {{ order.created_at|fr_date }} · {{ order.total|mad }} · simulation, aucun colis réel.</p></div>
+  {% if order.status in ('Annulée', 'Retour demandé', 'Retournée') %}<p class="form-error" role="status"><b>{{ order.status }}</b> — {{ status_text[order.status] }}</p>{% endif %}
+  <div class="tracking-card">
+    <div class="timeline" role="list" aria-label="Avancement de la commande">
+      {% set icons = ['shield', 'bag', 'truck', 'star'] %}
+      {% for s in statuses %}
+      <div role="listitem" class="{{ 'done' if loop.index0 <= reached }}" {% if loop.index0 == reached %}aria-current="step"{% endif %}>
+        <span>{{ icon(icons[loop.index0], 18) }}</span>
+        <div><b>{{ s }}</b><small>{{ status_text[s] if loop.index0 <= reached else 'À venir' }}</small></div></div>
+      {% endfor %}
+    </div>
+    <div class="tracking-map">
+      {{ icon('truck', 40) }}
+      <p><b>{{ delivery_info[order.delivery][0] }}</b><br>{{ delivery_info[order.delivery][1] }}</p>
+      <p>{{ order.full_name }}<br>{{ order.address }}, {{ order.city }}<br>{{ order.phone }}</p>
+      <ul class="order-lines">
+        {% for i in items %}<li><a href="{{ url_for('catalog.product', pid=i.pid) }}">{{ i.name }}</a> × {{ i.quantity }} <span>{{ (i.unit_price * i.quantity)|mad }}</span></li>{% endfor %}
+        {% if order.discount %}<li>Code {{ order.promo_code }} <span>−{{ order.discount|mad }}</span></li>{% endif %}
+        <li>Livraison <span>{{ order.shipping|mad if order.shipping else 'Offerte' }}</span></li>
+        <li><b>Total</b> <span><b>{{ order.total|mad }}</b></span></li>
+        <li>Paiement <span>{{ payment_methods.get(order.payment_method, order.payment_method) }}</span></li>
+      </ul>
+      <p class="order-actions">
+        {% if order.status != 'Annulée' %}<a class="button secondary" href="{{ url_for('orders.invoice', oid=order.id) }}" target="_blank">Reçu imprimable</a>{% endif %}
+        {% if can_cancel %}<form action="{{ url_for('orders.order_cancel', oid=order.id) }}" method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary">Annuler la commande</button></form>{% endif %}
+      </p>
+      {% if can_return %}<form action="{{ url_for('orders.order_return', oid=order.id) }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Motif du retour<input name="reason" maxlength="300"></label><button class="button secondary">Demander un retour</button><small>Possible jusqu’au {{ deadline|fr_date }} ({{ return_days }} jours après la livraison).</small></form>
+      {% elif order.status == 'Livrée' %}<p><small>{{ return_why }}</small></p>{% endif %}
+    </div>
+  </div>
+</div></main>
+{% endblock %}

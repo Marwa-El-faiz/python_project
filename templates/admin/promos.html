@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Codes promo — Administration — Vistora{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><p class="eyebrow dark">Administration</p><h1>Codes promo</h1></div>
+  {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="admin-inline-form" method="post" action="{{ url_for('admin.promos') }}">
+    {{ csrf_field() }}
+    <label>Code<input name="code" value="{{ values.code }}" required maxlength="20" placeholder="ETE20" autocapitalize="characters"></label>
+    <label>Réduction (%)<input name="percent" type="number" min="1" max="90" value="{{ values.percent }}" required></label>
+    <label>Expire le<input name="expires_at" type="date" value="{{ values.expires_at }}"></label><label>Panier minimum (MAD)<input name="min_amount" type="number" min="0" value="{{ values.min_amount }}"></label><label>Utilisations max.<input name="max_uses" type="number" min="1" value="{{ values.max_uses }}"></label>
+    <button class="button primary">Créer</button>
+  </form>
+  {% if not promos %}<p class="admin-empty">Aucun code promo.</p>{% else %}
+  <div class="admin-table-wrap"><table class="admin-table">
+    <thead><tr><th>Code</th><th>Réduction</th><th>Conditions</th><th>Utilisations</th><th>État</th><th></th></tr></thead>
+    <tbody>
+    {% for c in promos %}
+      <tr><td><b>{{ c.code }}</b></td><td>−{{ c.percent }} %</td><td>{{ 'dès ' ~ c.min_amount|int ~ ' MAD' if c.min_amount else 'aucune' }}{% if c.expires_at %}<small>jusqu’au {{ c.expires_at }}</small>{% endif %}</td><td>{{ c.uses }}{{ ' / ' ~ c.max_uses if c.max_uses }}</td><td>{% if not c.active %}Désactivé{% elif c.expires_at and c.expires_at < today %}Expiré{% elif c.max_uses and c.uses >= c.max_uses %}Épuisé{% else %}Actif{% endif %}</td>
+        <td><div class="admin-actions">
+          <form method="post" action="{{ url_for('admin.promo_toggle', code=c.code) }}">{{ csrf_field() }}<button class="button secondary">{{ 'Désactiver' if c.active else 'Activer' }}</button></form>
+          <form method="post" action="{{ url_for('admin.promo_delete', code=c.code) }}" onsubmit="return confirm('Supprimer le code {{ c.code }} ?');">{{ csrf_field() }}<button class="button danger">Supprimer</button></form>
+        </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>{% endif %}
+</div>
+{% endblock %}

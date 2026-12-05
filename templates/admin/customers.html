@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% from "_macros.html" import pagination %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Clients</h1><p>{{ total }} client{{ 's' if total > 1 }}</p></div>
+  <div class="admin-toolbar"><form method="get" class="admin-search"><input name="q" value="{{ q }}" placeholder="Nom ou e-mail" maxlength="80"><button class="button secondary">Chercher</button></form>{{ export_menu(links=[('Clients (recherche actuelle)', url_for('admin.customers', q=q, export='csv'))], context='Export des clients correspondant à la recherche', uid='customers') }}</div>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Client</th><th>Inscrit</th><th>Dernière connexion</th><th>Commandes</th><th>Dépensé</th><th>État</th><th></th></tr></thead><tbody>
+  {% for u in rows %}<tr><td><a href="{{ url_for('admin.customer', uid=u.id) }}"><b>{{ u.name }}</b></a><small>{{ u.email }}</small></td><td>{{ u.created_at|fr_date }}</td><td>{{ u.last_login|fr_date if u.last_login else '—' }}</td><td>{{ u.n_orders }}</td><td>{{ u.spent|mad }}</td><td><span class="pill {{ 'ok' if u.is_active else 'no' }}">{{ 'Actif' if u.is_active else 'Désactivé' }}</span></td>
+    <td><div class="admin-actions"><a class="button secondary" href="{{ url_for('admin.customer', uid=u.id) }}">Fiche</a>{% if admin_role == 'super' %}<form method="post" action="{{ url_for('admin.customer_active', uid=u.id) }}">{{ csrf_field() }}<button class="button danger">{{ 'Désactiver' if u.is_active else 'Réactiver' }}</button></form>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div>
+  {{ pagination(page, pages) }}
+</div>
+{% endblock %}

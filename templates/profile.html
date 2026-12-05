@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Mon profil — Vistora{% endblock %}
+{% block description %}Mon profil{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Mon compte</p><h1>Mon profil</h1></div>
+  {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="checkout-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Nom<input name="name" value="{{ request.form.get('name', user.name) }}" required maxlength="80"></label>
+    <p>E-mail : {{ user.email }}</p>
+    <h2>Changer le mot de passe</h2><p><small>Laissez vide pour ne pas le changer.</small></p>
+    <label>Mot de passe actuel<input type="password" name="current_password" autocomplete="current-password"></label>
+    <label>Nouveau mot de passe<input type="password" name="new_password" minlength="6" autocomplete="new-password"></label>
+    <button class="button primary">Enregistrer</button>
+  </form>
+</div></main>
+{% endblock %}

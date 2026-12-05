@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Commande, étape {{ step }} sur 3 — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Commande</p><h1>Finaliser ma commande</h1></div>
+  <div class="checkout-stepper" role="list" aria-label="Étapes de la commande">
+    {% for name in steps %}{% set n = loop.index %}
+    <div role="listitem" class="{{ 'active' if n == step }} {{ 'done' if n < step }}" {% if n == step %}aria-current="step"{% endif %}>
+      <span>{% if n < step %}{{ icon('check', 16) }}{% else %}{{ n }}{% endif %}</span>{{ name }}</div>
+    {% endfor %}
+  </div>
+  <div class="checkout-layout">
+    <form class="checkout-form" method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if step == 1 %}
+        <h2>Adresse de livraison</h2>
+        {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if book %}<p>Mes adresses : {% for a in book %}<a href="{{ url_for('orders.step_address', saved=a.id) }}">{{ a.label }} ({{ a.city }})</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+        <div class="form-grid">
+          <label class="wide">Nom complet<input name="full_name" value="{{ values.full_name }}" autocomplete="name" required maxlength="120"></label>
+          <label class="wide">Adresse<input name="address" value="{{ values.address }}" autocomplete="street-address" required maxlength="120"></label>
+          <label>Ville<input name="city" value="{{ values.city }}" list="cities" autocomplete="address-level2" required maxlength="120"><datalist id="cities">{% for c in cities %}<option value="{{ c }}">{% endfor %}</datalist></label>
+          <label>Téléphone<input name="phone" value="{{ values.phone }}" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="save_address" value="1"> Enregistrer cette adresse dans mon carnet</label>
+        <button class="button primary next">Continuer {{ icon('arrow') }}</button>
+      {% elif step == 2 %}
+        <h2>Mode de livraison</h2>
+        <div class="delivery-options">
+          {% for key, (label, delay) in delivery_info.items() %}
+          <label><input type="radio" name="delivery" value="{{ key }}" {{ 'checked' if selected == key }}>
+            <span><b>{{ label }}</b><small>{{ delay }}</small></span>
+            <b>{% if key == 'express' %}{{ express_fee|mad }}{% else %}{{ 'Offerte' if standard_cart.shipping == 0 else (standard_fee|mad) }}{% endif %}</b></label>
+          {% endfor %}
+        </div>
+        <button class="button primary next">Continuer {{ icon('arrow') }}</button>
+      {% else %}
+        <h2>Paiement</h2>
+        <p class="simulation-note">{{ icon('shield', 18) }}<span><b>Paiement fictif.</b> Vistora est un projet pédagogique : aucune carte bancaire n’est demandée et aucune somme n’est débitée.</span></p>
+        <div class="delivery-options">{% for key, label in payment_methods.items() %}<label><input type="radio" name="payment_method" value="{{ key }}" {{ 'checked' if method == key }}><span><b>{{ label }}</b><small>{{ 'Aucun numéro de carte demandé : démonstration' if key == 'card' else 'Vous payez au livreur (simulé)' }}</small></span></label>{% endfor %}</div>
+        <div class="fake-card" aria-label="Carte de démonstration"><span>Vistora</span><b>•••• •••• •••• 0000</b><small>Carte de démonstration · aucun paiement réel</small></div>
+        <p class="recap"><b>Livré à :</b> {{ address.full_name }}, {{ address.address }}, {{ address.city }} · {{ address.phone }}<br>
+          <b>Mode :</b> {{ delivery_info[c.delivery][0] }} ({{ delivery_info[c.delivery][1] }}) · <a href="{{ url_for('orders.step_address') }}">modifier</a></p>
+        <label class="check"><input type="checkbox" name="accept_terms" value="1" required> J’accepte les <a href="{{ url_for('pages.conditions') }}" target="_blank">conditions de vente</a> et je suis informé de mon <a href="{{ url_for('pages.retours') }}" target="_blank">droit de rétractation de {{ return_days }} jours</a>.</label>
+        <button class="button primary next">Confirmer la commande · {{ c.total|mad }}</button>
+      {% endif %}
+      {% if step > 1 %}<a class="back-link" href="{{ url_for('orders.step_address' if step == 2 else 'orders.step_delivery') }}">← Étape précédente</a>{% endif %}
+    </form>
+    <aside class="order-mini">
+      <h3>Votre commande</h3>
+      {% for r in c.rows %}<div><img src="{{ r|product_image }}" alt=""><span>{{ r.name }}<small>Quantité : {{ r.quantity }}</small></span><b>{{ (r.price * r.quantity)|mad }}</b></div>{% endfor %}
+      <p><span>Sous-total</span><b>{{ c.subtotal|mad }}</b></p>
+      {% if c.discount %}<p><span>Code {{ c.code }}</span><b>−{{ c.discount|mad }}</b></p>{% endif %}
+      <p><span>Livraison</span><b>{{ c.shipping|mad if c.shipping else 'Offerte' }}</b></p>
+      <p class="total"><span>Total</span><b>{{ c.total|mad }}</b></p>
+    </aside>
+  </div>
+</div></main>
+{% endblock %}

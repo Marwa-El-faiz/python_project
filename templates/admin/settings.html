@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Paramètres{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Paramètres de la boutique</h1><p>Les changements s’appliquent immédiatement à la vitrine et sont inscrits au journal.</p></div>
+  {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="admin-form" method="post">{{ csrf_field() }}
+    {% for key, s in spec.items() %}<label class="{{ 'wide' if s[1].__name__ == 'str' }}">{{ s[0] }}{% if key == 'threshold_mode' %}<select name="{{ key }}">{% for m in ['absolute','relative'] %}<option {{ 'selected' if values[key] == m }}>{{ m }}</option>{% endfor %}</select>{% else %}<input name="{{ key }}" value="{{ values[key] }}" inputmode="decimal" required>{% endif %}{% if s[5] %}<small>{{ s[5] }}</small>{% endif %}</label>{% endfor %}
+    <div class="wide admin-form-actions"><button class="button primary">Enregistrer</button></div>
+  </form>
+</div>
+{% endblock %}

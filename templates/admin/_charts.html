@@ -1,0 +1,15 @@
+{% macro bars(series, field='revenue', unit='mad', h=170) -%}
+{% set n = series|length %}{% set w = 720 %}
+{% set top = ([series|map(attribute=field)|max, 1]|max) %}
+<svg class="chart" viewBox="0 0 {{ w }} {{ h + 22 }}" role="img" aria-label="Évolution par jour">
+  {% for r in series %}{% set bh = (r[field] / top * h)|round(1) %}
+  <rect class="bar" x="{{ (loop.index0 * w / n + 1)|round(1) }}" y="{{ h - bh }}" width="{{ (w / n - 2)|round(1) }}" height="{{ bh }}" rx="2"><title>{{ r.day }} : {{ r[field]|mad if unit == 'mad' else r[field] }}</title></rect>{% endfor %}
+  <text x="0" y="{{ h + 16 }}">{{ series[0].day }}</text><text x="{{ w }}" y="{{ h + 16 }}" text-anchor="end">{{ series[-1].day }}</text>
+</svg>
+{%- endmacro %}
+
+{% macro hbars(rows, label='label', value='revenue', unit='mad') -%}
+{% set top = ([rows|map(attribute=value)|max, 1]|max) if rows else 1 %}
+<ul class="hbars">{% for r in rows %}<li><span title="{{ r[label] }}">{{ r[label] }}</span><i><b style="width: {{ (r[value] / top * 100)|round }}%"></b></i><strong>{{ r[value]|mad if unit == 'mad' else r[value] }}</strong></li>{% endfor %}</ul>
+{%- if not rows %}<p class="admin-empty">Aucune donnée sur la période.</p>{% endif %}
+{%- endmacro %}

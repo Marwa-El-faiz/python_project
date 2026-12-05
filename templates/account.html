@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Mon compte — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Mon compte</p><h1>Bonjour {{ user.name.split()[0] }}</h1><p>{{ user.email }}</p></div>
+  <div class="account-card">
+    <p><a class="button secondary" href="{{ url_for('catalog.favorites') }}">Mes favoris</a> <a class="button secondary" href="{{ url_for('cart.cart') }}">Mon panier</a> <a class="button secondary" href="{{ url_for('orders.orders') }}">Mes commandes</a> <a class="button secondary" href="{{ url_for('auth.profile') }}">Mon profil</a> <a class="button secondary" href="{{ url_for('auth.addresses') }}">Mes adresses</a> <a class="button secondary" href="{{ url_for('search.history') }}">Mes recherches photo</a> <a class="button secondary" href="{{ url_for('catalog.compare') }}">Comparateur</a>{% if user.is_admin %} <a class="button primary" href="{{ url_for('admin.dashboard') }}">Espace admin</a>{% endif %}</p>
+    {% if alerts %}<h2>Alertes de retour en stock</h2><ul>{% for a in alerts %}<li><a href="{{ url_for('catalog.product', pid=a.id) }}">{{ a.name }}</a> — {{ 'de nouveau disponible !' if a.notified_at or a.stock > 0 else 'en attente' }}</li>{% endfor %}</ul>{% endif %}
+    <form action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button primary">Se déconnecter</button></form>
+  </div>
+</div></main>
+{% endblock %}

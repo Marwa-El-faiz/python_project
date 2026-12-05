@@ -1,0 +1,126 @@
+# Évaluation du moteur CBIR
+
+- Moteur : `cbir.baseline_engine`
+- Mode : photos de requête (eval/queries), niveau sous-catégorie · 130 requêtes · top_k = 10
+
+## Résultats globaux
+
+| Mesure | Valeur |
+|---|---|
+| Precision@1 | 37 % |
+| Precision@3 | 35 % |
+| Precision@5 | 33 % |
+| Bonne catégorie en 1re position | 37 % |
+| Rang moyen inverse (MRR) | 0.54 |
+
+## Par catégorie
+
+| Catégorie | Requêtes | P@1 | P@3 | P@5 |
+|---|---|---|---|---|
+| Mode / Blazers | 10 | 0 % | 23 % | 24 % |
+| Mode / Chapeaux | 10 | 30 % | 43 % | 44 % |
+| Mode / Chaussures | 10 | 70 % | 57 % | 50 % |
+| Mode / Chemises | 10 | 40 % | 40 % | 34 % |
+| Mode / Jupes | 10 | 30 % | 33 % | 24 % |
+| Mode / Manches longues | 10 | 30 % | 23 % | 22 % |
+| Mode / Pantalons | 10 | 50 % | 50 % | 52 % |
+| Mode / Polos | 10 | 50 % | 37 % | 30 % |
+| Mode / Robes | 10 | 50 % | 40 % | 28 % |
+| Mode / Shorts | 10 | 50 % | 43 % | 42 % |
+| Mode / Sweats à capuche | 10 | 20 % | 13 % | 14 % |
+| Mode / T-shirts | 10 | 40 % | 33 % | 36 % |
+| Mode / Vestes et manteaux | 10 | 20 % | 20 % | 26 % |
+
+## Confusions (requêtes dont le 1er résultat est d'une autre catégorie)
+
+- `03c6360d-734.jpg` (Mode / Blazers) → 1er résultat : Mode / Manches longues
+- `28a99fdf-2a9.jpg` (Mode / Blazers) → 1er résultat : Mode / Chemises
+- `64937043-1a8.jpg` (Mode / Blazers) → 1er résultat : Mode / Chemises
+- `7fe3f9b7-cce.jpg` (Mode / Blazers) → 1er résultat : Mode / Chemises
+- `ad19b17f-66d.jpg` (Mode / Blazers) → 1er résultat : Mode / Vestes et manteaux
+- `d1df1763-f51.jpg` (Mode / Blazers) → 1er résultat : Mode / Sweats à capuche
+- `d581491b-bc5.jpg` (Mode / Blazers) → 1er résultat : Mode / Vestes et manteaux
+- `f35f7caa-348.jpg` (Mode / Blazers) → 1er résultat : Mode / Vestes et manteaux
+- `f74f364b-57e.jpg` (Mode / Blazers) → 1er résultat : Mode / Manches longues
+- `f9949595-229.jpg` (Mode / Blazers) → 1er résultat : Mode / Vestes et manteaux
+- `0979a14e-051.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Chemises
+- `4976873a-505.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Robes
+- `5ee53ada-dcc.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Chaussures
+- `708af227-43b.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Robes
+- `7b4ca4a5-fd0.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Shorts
+- `a9db59ad-5a9.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Robes
+- `f207a364-bb4.jpg` (Mode / Chapeaux) → 1er résultat : Mode / Vestes et manteaux
+- `3855ea22-5e7.jpg` (Mode / Chaussures) → 1er résultat : Mode / Sweats à capuche
+- `82fd1225-395.jpg` (Mode / Chaussures) → 1er résultat : Mode / Vestes et manteaux
+- `f5bb1e14-cec.jpg` (Mode / Chaussures) → 1er résultat : Mode / Polos
+- `2577536d-e1c.jpg` (Mode / Chemises) → 1er résultat : Mode / Vestes et manteaux
+- `2d38c37a-f31.jpg` (Mode / Chemises) → 1er résultat : Mode / Polos
+- `3ea9b190-582.jpg` (Mode / Chemises) → 1er résultat : Mode / Manches longues
+- `4758e641-df1.jpg` (Mode / Chemises) → 1er résultat : Mode / Vestes et manteaux
+- `6104b71c-017.jpg` (Mode / Chemises) → 1er résultat : Mode / Sweats à capuche
+- `e412b820-1a0.jpg` (Mode / Chemises) → 1er résultat : Mode / Sweats à capuche
+- `6fb5a560-400.jpg` (Mode / Jupes) → 1er résultat : Mode / Robes
+- `81dad8de-c73.jpg` (Mode / Jupes) → 1er résultat : Mode / Chemises
+- `ad82f227-e35.jpg` (Mode / Jupes) → 1er résultat : Mode / T-shirts
+- `cb3838a8-f6e.jpg` (Mode / Jupes) → 1er résultat : Mode / T-shirts
+- `d44cfac9-3fd.jpg` (Mode / Jupes) → 1er résultat : Mode / Shorts
+- `f3307762-77a.jpg` (Mode / Jupes) → 1er résultat : Mode / Manches longues
+- `f4b934fc-e32.jpg` (Mode / Jupes) → 1er résultat : Mode / T-shirts
+- `1121fe44-166.jpg` (Mode / Manches longues) → 1er résultat : Mode / Pantalons
+- `3c493c1b-85c.jpg` (Mode / Manches longues) → 1er résultat : Mode / Shorts
+- `7a09572b-9ca.jpg` (Mode / Manches longues) → 1er résultat : Mode / Chapeaux
+- `8980b730-1f1.jpg` (Mode / Manches longues) → 1er résultat : Mode / Robes
+- `dccfcbb8-a68.jpg` (Mode / Manches longues) → 1er résultat : Mode / Chemises
+- `e5a96bcb-997.jpg` (Mode / Manches longues) → 1er résultat : Mode / Pantalons
+- `fb18aa4f-0f3.jpg` (Mode / Manches longues) → 1er résultat : Mode / Chemises
+- `3f76d021-c94.jpg` (Mode / Pantalons) → 1er résultat : Mode / Blazers
+- `8acbe013-6f7.jpg` (Mode / Pantalons) → 1er résultat : Mode / Polos
+- `d0346b49-671.jpg` (Mode / Pantalons) → 1er résultat : Mode / Sweats à capuche
+- `df2ef04d-a0a.jpg` (Mode / Pantalons) → 1er résultat : Mode / Manches longues
+- `f9bb0310-c4e.jpg` (Mode / Pantalons) → 1er résultat : Mode / T-shirts
+- `3e5a1cd5-b9e.jpg` (Mode / Polos) → 1er résultat : Mode / Jupes
+- `4c34a38e-172.jpg` (Mode / Polos) → 1er résultat : Mode / Manches longues
+- `54730d1c-2c4.jpg` (Mode / Polos) → 1er résultat : Mode / T-shirts
+- `63cd2d39-3ad.jpg` (Mode / Polos) → 1er résultat : Mode / Chemises
+- `ce5e1ff5-b92.jpg` (Mode / Polos) → 1er résultat : Mode / Robes
+- `0d639320-434.jpg` (Mode / Robes) → 1er résultat : Mode / Blazers
+- `535730d9-abf.jpg` (Mode / Robes) → 1er résultat : Mode / T-shirts
+- `762852a3-6f7.jpg` (Mode / Robes) → 1er résultat : Mode / Pantalons
+- `877eebfc-1de.jpg` (Mode / Robes) → 1er résultat : Mode / Chaussures
+- `8c6b26f9-e3d.jpg` (Mode / Robes) → 1er résultat : Mode / Vestes et manteaux
+- `00f4bb77-5cb.jpg` (Mode / Shorts) → 1er résultat : Mode / Jupes
+- `6ee3ab1d-a23.jpg` (Mode / Shorts) → 1er résultat : Mode / Robes
+- `95682c7e-6dc.jpg` (Mode / Shorts) → 1er résultat : Mode / Jupes
+- `a1a6c91d-9eb.jpg` (Mode / Shorts) → 1er résultat : Mode / Pantalons
+- `c193bf42-84d.jpg` (Mode / Shorts) → 1er résultat : Mode / Pantalons
+- `06bb461c-a13.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Chemises
+- `3e9d7e85-075.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Chemises
+- `537d133a-b3d.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Robes
+- `550cf9c1-e3a.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Chapeaux
+- `9fce2963-b20.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Vestes et manteaux
+- `c3d6a065-b1e.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Chemises
+- `e2d5c118-698.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Chemises
+- `e6ff737c-e99.jpg` (Mode / Sweats à capuche) → 1er résultat : Mode / Blazers
+- `2a7c1877-313.jpg` (Mode / T-shirts) → 1er résultat : Mode / Robes
+- `3b89bb75-32b.jpg` (Mode / T-shirts) → 1er résultat : Mode / Chemises
+- `67974a13-0a1.jpg` (Mode / T-shirts) → 1er résultat : Mode / Chemises
+- `7636684a-b9f.jpg` (Mode / T-shirts) → 1er résultat : Mode / Polos
+- `a8886e1f-594.jpg` (Mode / T-shirts) → 1er résultat : Mode / Chapeaux
+- `dd0c3b93-fce.jpg` (Mode / T-shirts) → 1er résultat : Mode / Chemises
+- `37f416aa-b0b.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Robes
+- `3b67cb0e-eb7.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Jupes
+- `66d29c71-268.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Jupes
+- `7e557cdd-6cf.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Chapeaux
+- `9f9a7f2e-11a.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Chemises
+- `aa38f6dd-1d5.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Shorts
+- `c8eecf0d-be2.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Chemises
+- `e612e27f-8be.jpg` (Mode / Vestes et manteaux) → 1er résultat : Mode / Chapeaux
+
+## Seuil d'affichage proposé
+
+- Mode absolu : `VISTORA_MIN_SCORE=0.71` → précision 31 %, rappel 77 % (médiane des bons scores 0.74, des mauvais 0.74).
+- Mode relatif : `VISTORA_RELATIVE_RATIO=0.89` → précision 29 %, rappel 95 % (médiane des bons scores 0.96, des mauvais 0.96).
+
+Si l'écart entre bons et mauvais scores est faible, le seuil ne sépare pas vraiment : préférer le mode relatif, 
+ou améliorer le moteur. Une proximité visuelle n'est pas une identité de catégorie (cahier des charges §10).
+

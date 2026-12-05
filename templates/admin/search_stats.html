@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_charts.html" import bars %}
+{% block title %}Recherche par image{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Recherche par image</h1><p>Moteur actif : {{ engine }}</p></div>
+  <div class="adm-tabs">{% for d, label in periods.items() %}<a href="{{ url_for('admin.search_stats', days=d) }}" class="{{ 'active' if d == days }}">{{ label }}</a>{% endfor %}<a href="{{ url_for('admin.feedback') }}">Votes par produit / CSV</a></div>
+  <div class="kpis">
+    <div class="kpi"><span>Recherches (clients connectés)</span><b>{{ s.searches }}</b><small>{{ s.empty }} sans résultat</small></div>
+    <div class="kpi"><span>Votes : pertinent / non pertinent</span><b>{{ s.up }} / {{ s.down }}</b></div>
+    <div class="kpi"><span>Satisfaction</span><b>{{ '%.0f %%' % s.satisfaction if s.satisfaction is not none else '—' }}</b><small>{{ s.votes }} votes</small></div>
+  </div>
+  <section class="admin-panel"><h2>Recherches par jour</h2>{{ bars(s.series, 'revenue', 'n') }}</section>
+  <div class="adm-grid">
+    <section class="admin-panel"><h2>Produits mal notés</h2>{% if not bad %}<p class="admin-empty">Aucun produit n’a plus de votes « non pertinent » que de votes « pertinent » (au moins 2 votes).</p>{% else %}<ul class="admin-plain">{% for p in bad %}<li><a href="{{ url_for('admin.product_edit', pid=p.id) }}">{{ p.name }}</a><span class="vote up">{{ icon('thumbs-up', 16) }} {{ p.up }}</span><b class="vote down">{{ icon('thumbs-down', 16) }} {{ p.down }}</b></li>{% endfor %}</ul>{% endif %}</section>
+    <section class="admin-panel"><h2>Precision@K d’après les votes clients</h2>
+      {% if prec.votes %}<ul class="admin-plain">{% for k, v in prec.by_k.items() %}<li><span>@{{ k }}</span><b>{{ '%.0f %%' % (v * 100) if v is not none else '—' }}</b></li>{% endfor %}</ul><p class="muted">{{ prec.votes }} votes sur {{ prec.queries }} recherches : seuls les résultats que les clients ont votés sont comptés (échantillon biaisé).</p>{% else %}<p class="admin-empty">Pas encore de votes.</p>{% endif %}</section>
+  </div>
+  <section class="admin-panel"><h2>Évaluer le moteur maintenant</h2>
+    <p>Chaque produit de l’échantillon sert de photo-requête (lui-même exclu) ; un résultat est « bon » s’il est de la même sous-catégorie.</p>
+    <form method="get" class="admin-inline-form"><input type="hidden" name="eval" value="1"><label>Taille de l’échantillon<input name="n" type="number" min="5" max="200" value="40"></label><button class="button primary">Lancer l’évaluation</button></form>
+    {% if request.args.get('eval') %}{% if evaluation %}<ul class="admin-plain"><li><span>Requêtes évaluées</span><b>{{ evaluation.n }}</b></li><li><span>Precision@1</span><b>{{ '%.0f %%' % evaluation.p1 }}</b></li><li><span>Precision@5</span><b>{{ '%.0f %%' % evaluation.p5 }}</b></li><li><span>MRR</span><b>{{ '%.2f' % evaluation.mrr }}</b></li></ul>
+    <p class="muted">Mesure sur le catalogue lui-même : indicative, pas équivalente à une évaluation avec de vraies photos de clients.</p>{% else %}<p class="admin-empty">Évaluation impossible (images introuvables ou moteur indisponible).</p>{% endif %}{% endif %}
+  </section>
+</div>
+{% endblock %}

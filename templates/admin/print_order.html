@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>{{ 'Facture' if doc == 'invoice' else 'Bon de livraison' }} VIS-{{ '%05d' % order.id }}</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;max-width:720px;margin:30px auto;padding:0 16px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:8px;border-bottom:1px solid #ccc;text-align:left}td.r,th.r{text-align:right}.top{display:flex;justify-content:space-between;gap:20px}@media print{.np{display:none}}</style></head><body>
+<p class="np"><button onclick="window.print()">Imprimer / PDF</button> <a href="{{ url_for('admin.order_detail', oid=order.id) }}">Retour à la commande</a></p>
+<div class="top"><div><h1>{{ 'Facture' if doc == 'invoice' else 'Bon de livraison' }}</h1><div>N° VIS-{{ '%05d' % order.id }} · {{ order.created_at|fr_date }}</div></div><div><b>Vistora</b><br>Boutique de démonstration</div></div>
+<p><b>{{ order.full_name }}</b><br>{{ order.address }}<br>{{ order.city }}<br>{{ order.phone }}</p>
+<table><thead><tr><th>Article</th><th class="r">Qté</th>{% if doc == 'invoice' %}<th class="r">Prix</th><th class="r">Total</th>{% endif %}</tr></thead>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="r">{{ i.quantity }}</td>{% if doc == 'invoice' %}<td class="r">{{ i.unit_price|mad }}</td><td class="r">{{ (i.unit_price * i.quantity)|mad }}</td>{% endif %}</tr>{% endfor %}</table>
+{% if doc == 'invoice' %}<p class="r" style="text-align:right">Remise : {{ order.discount|mad }} · Livraison : {{ order.shipping|mad }}<br><b>Total TTC : {{ order.total|mad }}</b></p><p><small>Paiement : {{ 'à la livraison' if order.payment_method == 'cod' else 'carte (simulé)' }}. Document de démonstration.</small></p>
+{% else %}<p>Livraison : {{ 'express' if order.delivery == 'express' else 'standard' }} · Paiement : {{ 'à encaisser à la livraison : ' ~ (order.total|mad) if order.payment_method == 'cod' else 'déjà réglé' }}</p><p>Signature du client : ______________________</p>{% endif %}
+</body></html>

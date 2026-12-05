@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% from "_macros.html" import pagination %}
+{% block title %}Avis{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Modération des avis</h1><p>{{ total }} avis</p></div>
+  <div class="adm-tabs"><a href="{{ url_for('admin.reviews') }}" class="{{ 'active' if not rating }}">Tous</a><a href="{{ url_for('admin.reviews', rating=2) }}" class="{{ 'active' if rating == 2 }}">2 étoiles et moins</a></div>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>Auteur</th><th>Note</th><th>Commentaire</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.product }}</td><td>{{ r.author }}<small>{{ r.created_at|fr_date }}</small></td><td>{{ r.rating }}/5</td><td>{{ r.comment }}</td><td><form method="post" action="{{ url_for('admin.review_delete', rid=r.id) }}" onsubmit="return confirm('Supprimer cet avis ?')">{{ csrf_field() }}<button class="button danger">Supprimer</button></form></td></tr>{% else %}<tr><td colspan="5">Aucun avis.</td></tr>{% endfor %}</tbody></table></div>
+  {{ pagination(page, pages) }}
+</div>
+{% endblock %}

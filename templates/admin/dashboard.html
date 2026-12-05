@@ -1,0 +1,85 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+{#- Rendu serveur complet (pas de page vide) ; static/js/admin/dashboard.js actualise ensuite sans rechargement via /admin/api/dashboard. -#}
+<div class="adm-page" data-dashboard data-api="{{ url_for('admin.api_dashboard') }}" data-range="{{ days }}" data-compare="{{ compare }}">
+  <div class="page-intro"><h1>Tableau de bord</h1><p data-dash-context>Période : {{ dash.range['from']|fr_date }} au {{ dash.range['to']|fr_date }}{% if dash.compare %} · Comparaison : {{ dash.compare['from']|fr_date }} au {{ dash.compare['to']|fr_date }}{% else %} · Comparaison : aucune{% endif %}</p></div>
+
+  <div class="adm-toolbar" role="toolbar" aria-label="Période du tableau de bord">
+    <div class="adm-seg" role="group" aria-label="Période">{% for v, l in [(1, 'Aujourd’hui'), (7, '7 j'), (30, '30 j'), (90, '90 j'), (365, '12 mois')] %}<button type="button" data-dash-set="range" data-value="{{ v }}" aria-pressed="{{ 'true' if v == days else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <div class="adm-seg" role="group" aria-label="Comparaison">{% for v, l in [('none', 'Sans comparaison'), ('prev', 'Période précédente'), ('year', 'Année précédente')] %}<button type="button" data-dash-set="compare" data-value="{{ v }}" aria-pressed="{{ 'true' if v == compare else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <span class="adm-toolbar-sp"></span>
+    <span class="adm-updated muted" data-dash-updated aria-live="polite"></span>
+    <button type="button" class="adm-tool" data-dash-refresh>{{ icon('refresh', 16) }}<span>Actualiser</span></button>
+    {{ export_menu(datasets=[('sales', 'Ventes par jour'), ('products', 'Produits vendus'), ('categories', 'Catégories')], range=days, follow_range=True, print=True,
+                   context='Période : ' ~ {1: 'aujourd’hui', 7: '7 derniers jours', 30: '30 derniers jours', 90: '90 derniers jours', 365: '12 derniers mois'}[days] ~ ' · Comparaison : non incluse', uid='dash') }}
+  </div>
+  <div class="adm-trend-error" data-dash-error role="alert" hidden><p></p><button type="button" class="button" data-dash-retry>Réessayer</button></div>
+
+  <section class="adm-kpis" aria-label="Indicateurs clés">
+    {% for k in dash.kpis %}
+    <article class="adm-kpi" data-kpi="{{ k.key }}">
+      <span class="adm-kpi-label" title="{{ k.help }}">{{ k.label }}</span>
+      <b data-kpi-value>{{ k.display }}</b>
+      <div class="adm-kpi-foot"><small class="adm-delta {{ k.tone }}" data-kpi-delta>{{ k.delta_text }}</small><span class="adm-kpi-cmp muted" data-kpi-cmp>{% if k.has_compare %}avant : {{ k.compare_display }}{% endif %}</span></div>
+      <svg class="adm-spark" viewBox="0 0 96 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{ k.spark }}"/></svg>
+      <p class="sr-only">{{ k.help }}</p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="adm-alerts" data-alerts aria-label="À traiter"{% if not dash.alerts %} hidden{% endif %}>
+    {% for a in dash.alerts %}<a class="adm-alert prio-{{ a.priority }}" href="{{ a.url }}"><b>{{ a.count }}</b><span>{{ a.text }}</span><em>{{ 'Priorité haute' if a.priority == 'high' else 'À traiter' }}</em></a>{% endfor %}
+  </section>
+
+  <div class="adm-dash-grid">
+    <section class="admin-panel adm-trend adm-span2" data-trend="{{ url_for('admin.api_analytics', section='sales') }}" data-trend-external data-range="{{ days }}" data-compare="{{ compare }}" aria-labelledby="trend-title">
+      <header class="adm-trend-head">
+        <h2 id="trend-title">Chiffre d’affaires dans le temps</h2>
+        <div class="adm-trend-tools">
+          <div class="adm-seg" role="group" aria-label="Regroupement">{% for v, l in [('day', 'Jour'), ('week', 'Semaine'), ('month', 'Mois')] %}<button type="button" data-set="granularity" data-value="{{ v }}" aria-pressed="false">{{ l }}</button>{% endfor %}</div>
+          <div class="adm-seg" role="group" aria-label="Indicateur">{% for v, l in [('revenue', 'CA'), ('orders', 'Commandes')] %}<button type="button" data-set="metric" data-value="{{ v }}" aria-pressed="false">{{ l }}</button>{% endfor %}</div>
+          <button type="button" class="adm-tool" data-trend-table aria-pressed="false">{{ icon('table', 16) }}<span data-label>Voir en tableau</span></button>
+        </div>
+      </header>
+      <p class="adm-trend-summary" data-trend-summary aria-live="polite"></p>
+      <div class="adm-trend-stage is-loading" data-trend-stage>
+        <canvas role="img" aria-label="Chiffre d’affaires par période"></canvas>
+        <p class="adm-trend-empty" data-trend-empty hidden>Aucune commande sur cette période.</p>
+      </div>
+      <div class="adm-trend-tablebox admin-table-wrap" data-trend-tablebox hidden></div>
+      <div class="adm-trend-error" data-trend-error role="alert" hidden><p></p><button type="button" class="button" data-trend-retry>Réessayer</button></div>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="status-title">
+      <h2 id="status-title">Commandes par statut</h2>
+      <div class="adm-donut-wrap">
+        <div class="adm-donut"><canvas data-status-chart role="img" aria-label="Répartition des commandes par statut"></canvas><div class="adm-donut-center"><b data-status-total>0</b><span>commandes</span></div></div>
+        <ul class="adm-legend" data-status-list>
+          {% for s in dash.statuses %}<li><a href="{{ s.url }}"><i class="sw sw-{{ loop.index0 % 6 + 1 }}"></i><span>{{ s.status }}</span><b>{{ s.count }}</b></a></li>{% endfor %}
+        </ul>
+      </div>
+      <p class="admin-empty" data-status-empty{% if dash.statuses %} hidden{% endif %}>Aucune commande sur cette période.</p>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="top-title">
+      <h2 id="top-title">Produits les plus vendus</h2>
+      <ol class="adm-top-list" data-top-list>
+        {% for p in dash.top %}<li><a href="{{ p.url }}">{{ p.name }}</a><span>{{ p.qty }} vendu(s)</span><b>{{ p.revenue }}</b></li>{% endfor %}
+      </ol>
+      <p class="admin-empty" data-top-empty{% if dash.top %} hidden{% endif %}>Aucune vente sur cette période.</p>
+    </section>
+
+    <section class="admin-panel adm-span2" aria-labelledby="recent-title">
+      <h2 id="recent-title">Dernières commandes</h2>
+      <ul class="adm-recent" data-recent-list>
+        {% for o in dash.recent %}<li><span class="adm-ini" aria-hidden="true">{{ (o.name.split()[:2]|map('first')|join)|upper }}</span><a href="{{ o.url }}"><b>{{ o.ref }}</b><span>{{ o.name }}</span></a><span class="adm-pill">{{ o.status }}</span><b class="adm-recent-total">{{ o.total }}</b><span class="muted">{{ o.ago }}</span></li>{% endfor %}
+      </ul>
+      <p class="admin-empty" data-recent-empty{% if dash.recent %} hidden{% endif %}>Aucune commande pour l’instant.</p>
+    </section>
+  </div>
+  <script type="application/json" id="dash-data">{{ dash|tojson }}</script>
+</div>
+{% endblock %}

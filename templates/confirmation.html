@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Commande confirmée — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container confirmation">
+  <div class="confirmation-card">
+    <div class="success-check">{{ icon('check', 34) }}</div>
+    <p class="eyebrow dark">Commande confirmée</p>
+    <h1>Merci pour votre commande</h1>
+    <p>Votre commande (simulée) est enregistrée. Aucun paiement n’a été effectué.</p>
+    <div class="confirm-summary"><div><small>Numéro de commande</small><b>VIS-{{ '%05d' % order.id }}</b></div><div><small>Total</small><b>{{ order.total|mad }}</b></div></div>
+    <p>{{ items|length }} article{{ 's' if items|length > 1 }} · {{ delivery_info[order.delivery][0] }}, {{ delivery_info[order.delivery][1] }} · {{ order.city }}</p>
+    <p><a class="button primary" href="{{ url_for('orders.order_tracking', oid=order.id) }}">Suivre ma commande</a>
+       <a class="button secondary" href="{{ url_for('catalog.home') }}">Continuer mes achats</a></p>
+  </div>
+</div></main>
+{% endblock %}

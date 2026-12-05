@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Équipe et comptes{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Équipe et comptes</h1><p><b>Super-administrateur</b> : tout. <b>Gestionnaire</b> : produits, commandes, stock, clients (lecture), avis, messages, analytique ; ni réglages, ni promos, ni comptes, ni journal.</p></div>
+  <section class="admin-panel"><h2>Créer un compte d’équipe</h2><form method="post" action="{{ url_for('admin.user_new') }}" class="admin-inline-form">{{ csrf_field() }}
+    <label>Nom<input name="name" required></label><label>E-mail<input name="email" type="email" required></label><label>Mot de passe (8+)<input name="password" type="password" minlength="8" required></label>
+    <label>Rôle<select name="role"><option value="manager">Gestionnaire</option><option value="super">Super-administrateur</option></select></label><button class="button primary">Créer</button></form></section>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Dernière connexion</th><th>État</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.email }}</td>
+    <td>{% if r.id == user.id %}<b>{{ 'Super-administrateur' if (r.admin_role or 'super') == 'super' else 'Gestionnaire' }}</b> (vous){% else %}<form method="post" action="{{ url_for('admin.user_role', uid=r.id) }}" class="admin-inline-form" style="margin:0">{{ csrf_field() }}<select name="role" onchange="this.form.submit()"><option value="client" {{ 'selected' if not r.is_admin }}>Client</option><option value="manager" {{ 'selected' if r.is_admin and r.admin_role == 'manager' }}>Gestionnaire</option><option value="super" {{ 'selected' if r.is_admin and r.admin_role != 'manager' }}>Super-administrateur</option></select><noscript><button class="button secondary">OK</button></noscript></form>{% endif %}</td>
+    <td>{{ r.last_login|fr_date if r.last_login else '—' }}</td><td><span class="pill {{ 'ok' if r.is_active else 'no' }}">{{ 'Actif' if r.is_active else 'Désactivé' }}</span></td>
+    <td>{% if r.id != user.id %}<form method="post" action="{{ url_for('admin.user_active', uid=r.id) }}">{{ csrf_field() }}<button class="button danger">{{ 'Désactiver' if r.is_active else 'Réactiver' }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Rapport {{ month }}{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Rapport mensuel des ventes — {{ month }}</h1><p>Du {{ r.start }} au {{ r.end }} · Vistora (données de démonstration)</p></div>
+  <form method="get" class="filters no-print"><label>Mois<input type="month" name="month" value="{{ month }}"></label><button class="button secondary">Afficher</button><button type="button" class="button primary" onclick="window.print()">Imprimer / PDF</button></form>
+  <div class="kpis">
+    <div class="kpi"><span>Chiffre d’affaires</span><b>{{ r.totals.revenue|mad }}</b></div><div class="kpi"><span>Commandes</span><b>{{ r.totals.orders }}</b></div>
+    <div class="kpi"><span>Panier moyen</span><b>{{ r.totals.basket|mad }}</b></div><div class="kpi"><span>Livraison facturée</span><b>{{ r.shipping|mad }}</b></div>
+    <div class="kpi"><span>Remises accordées</span><b>{{ r.discounts|mad }}</b></div><div class="kpi"><span>Nouveaux clients</span><b>{{ r.new_customers }}</b></div>
+    <div class="kpi"><span>Annulées / retours</span><b>{{ r.cancelled }} / {{ r.returned }}</b></div>
+  </div>
+  <div class="adm-grid">
+    <section class="admin-panel"><h2>Par catégorie</h2><table class="admin-table"><thead><tr><th>Catégorie</th><th>Qté</th><th>CA</th></tr></thead>{% for c in r.categories %}<tr><td>{{ c.label }}</td><td>{{ c.qty }}</td><td>{{ c.revenue|mad }}</td></tr>{% endfor %}</table></section>
+    <section class="admin-panel"><h2>Top 10 produits</h2><table class="admin-table"><thead><tr><th>Produit</th><th>Qté</th><th>CA</th></tr></thead>{% for c in r.products %}<tr><td>{{ c.name }}</td><td>{{ c.qty }}</td><td>{{ c.revenue|mad }}</td></tr>{% endfor %}</table></section>
+  </div>
+</div>
+{% endblock %}

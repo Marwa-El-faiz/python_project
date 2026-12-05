@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Mon panier — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Votre sélection</p><h1>Mon panier</h1>
+    <p>{{ c.rows|length }} article{{ 's' if c.rows|length > 1 }} réservé{{ 's' if c.rows|length > 1 }} pour vous.</p></div>
+  {% if not c.rows %}
+  <div class="empty-state"><h2>Votre panier est vide</h2><p>Montrez-nous une photo, on trouve pour vous.</p><a class="button primary" href="{{ url_for('catalog.home') }}">Continuer mes achats</a></div>
+  {% else %}
+  <div class="shipping-progress"><div>
+    {% if c.remaining %}<span>Plus que <b>{{ c.remaining|mad }}</b> pour la livraison offerte</span>{% else %}<span><b>Livraison offerte</b> sur cette commande</span>{% endif %}
+    <span>{{ c.subtotal|int }} / {{ c.free_shipping|int }} MAD</span></div><i><b style="width: {{ c.progress }}%"></b></i></div>
+  <div class="cart-layout">
+    <section class="cart-items">
+      {% for r in c.rows %}
+      <article>
+        <a href="{{ url_for('catalog.product', pid=r.id) }}"><img src="{{ r|product_image }}" alt="{{ r.name }}"></a>
+        <div><small>{{ r.brand }}</small><h3>{{ r.name }}</h3><p>{{ r.category }}</p>
+          <form action="{{ url_for('cart.cart_remove', item_id=r.item_id) }}" method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Supprimer</button></form></div>
+        <form action="{{ url_for('cart.cart_update', item_id=r.item_id) }}" method="post" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="quantity"><button name="delta" value="-1" aria-label="Moins">−</button><span>{{ r.quantity }}</span><button name="delta" value="1" aria-label="Plus">+</button></div></form>
+        <strong>{{ (r.price * r.quantity)|mad }}</strong>
+      </article>
+      {% endfor %}
+    </section>
+    <aside class="summary-card">
+      <h2>Récapitulatif</h2>
+      <div><span>Sous-total</span><b>{{ c.subtotal|mad }}</b></div>
+      <div><span>Livraison</span><b>{{ c.shipping|mad if c.shipping else 'Offerte' }}</b></div>
+      <form action="{{ url_for('cart.cart_promo') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Code promo</label>
+        <div class="promo-field {{ 'valid' if c.code }}"><input name="code" placeholder="Votre code" value="{{ c.code or '' }}"><button>Appliquer</button></div></form>
+      {% if c.code %}<small class="success">Code appliqué : −{{ c.discount|mad }}</small>{% endif %}
+      <hr>
+      <div class="total"><span>Total</span><b>{{ c.total|mad }}</b></div>
+      <a class="button primary" href="{{ url_for('orders.checkout') }}">Passer au paiement {{ icon('arrow') }}</a>
+      <p>{{ icon('shield', 15) }} Paiement fictif : aucune somme n’est débitée</p>
+    </aside>
+  </div>
+  {% endif %}
+</div></main>
+{% endblock %}

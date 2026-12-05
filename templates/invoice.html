@@ -1,0 +1,12 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu VIS-{{ '%05d' % order.id }}</title>
+<style>body{font:15px system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid #ccc;text-align:left}.r{text-align:right}@media print{button{display:none}}</style></head><body>
+<h1>Vistora — Reçu de démonstration</h1><p><b>Commande VIS-{{ '%05d' % order.id }}</b> du {{ order.created_at|fr_date }} · statut : {{ order.status }}</p>
+<p>Ce document n’est pas une facture fiscale : le site est un projet pédagogique, les prix sont simulés.</p>
+<p>{{ order.full_name }}<br>{{ order.address }}, {{ order.city }}<br>{{ order.phone }}</p>
+<table><tr><th>Article</th><th class="r">Qté</th><th class="r">Prix unitaire</th><th class="r">Total</th></tr>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="r">{{ i.quantity }}</td><td class="r">{{ i.unit_price|mad }}</td><td class="r">{{ (i.unit_price * i.quantity)|mad }}</td></tr>{% endfor %}
+<tr><td colspan="3">Sous-total</td><td class="r">{{ subtotal|mad }}</td></tr>
+{% if order.discount %}<tr><td colspan="3">Code {{ order.promo_code }}</td><td class="r">−{{ order.discount|mad }}</td></tr>{% endif %}
+<tr><td colspan="3">Livraison ({{ delivery_info[order.delivery][0] }})</td><td class="r">{{ order.shipping|mad if order.shipping else 'Offerte' }}</td></tr>
+<tr><th colspan="3">Total</th><th class="r">{{ order.total|mad }}</th></tr></table>
+<p>Paiement : {{ payment_methods.get(order.payment_method, order.payment_method) }}</p><button onclick="print()">Imprimer</button></body></html>

@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}{{ u.name }}{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>{{ u.name }}</h1><p>{{ u.email }} · inscrit le {{ u.created_at|fr_date }} · <span class="pill {{ 'ok' if u.is_active else 'no' }}">{{ 'Actif' if u.is_active else 'Désactivé' }}</span></p></div>
+  <div class="adm-grid">
+    <section class="admin-panel"><h2>Commandes ({{ orders|length }})</h2>{% if not orders %}<p class="admin-empty">Aucune commande.</p>{% else %}<ul class="admin-plain">{% for o in orders %}<li><a href="{{ url_for('admin.order_detail', oid=o.id) }}">VIS-{{ '%05d' % o.id }}</a><span>{{ o.created_at|fr_date }}</span><span class="status-pill">{{ o.status }}</span><b>{{ o.total|mad }}</b></li>{% endfor %}</ul>{% endif %}</section>
+    <section class="admin-panel"><h2>Avis ({{ reviews|length }})</h2>{% if not reviews %}<p class="admin-empty">Aucun avis.</p>{% else %}<ul class="admin-plain">{% for r in reviews %}<li><span>{{ r.name }} · {{ r.rating }}/5<small class="muted"> {{ r.comment }}</small></span><form method="post" action="{{ url_for('admin.review_delete', rid=r.id) }}" onsubmit="return confirm('Supprimer cet avis ?')">{{ csrf_field() }}<button class="button danger">Supprimer</button></form></li>{% endfor %}</ul>{% endif %}</section>
+  </div>
+  <section class="admin-panel"><h2>Messages envoyés ({{ messages|length }})</h2>{% for m in messages %}<p><b>{{ m.subject }}</b> — {{ m.message }}</p>{% else %}<p class="admin-empty">Aucun message.</p>{% endfor %}</section>
+</div>
+{% endblock %}

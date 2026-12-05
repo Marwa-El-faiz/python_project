@@ -1,0 +1,51 @@
+{% macro icon(name, size=22, filled=False) -%}
+{%- set paths = {
+ 'search': '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+ 'camera': '<path d="M4 7.5h3l1.4-2h7.2l1.4 2h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
+ 'heart': '<path d="M20.8 5.9a5.5 5.5 0 0 0-7.8 0L12 7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/>',
+ 'bag': '<path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+ 'user': '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+ 'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',
+ 'arrow': '<path d="M5 12h14M14 7l5 5-5 5"/>',
+ 'upload': '<path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 15v5h16v-5"/>',
+ 'sparkles': '<path d="m12 3 1.3 4.2L17 9l-3.7 1.8L12 15l-1.3-4.2L7 9l3.7-1.8L12 3Z"/><path d="m19 15 .7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7L19 15Z"/>',
+ 'shield': '<path d="M12 3 4.5 6v5.4c0 4.4 3.1 8.4 7.5 9.6 4.4-1.2 7.5-5.2 7.5-9.6V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
+ 'truck': '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+ 'star': '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+ 'check': '<path d="m5 12.5 4.5 4.5L19 7"/>',
+ 'close': '<path d="m6 6 12 12M18 6 6 18"/>'} -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="{{ 'currentColor' if filled else 'none' }}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ paths[name]|safe }}</svg>
+{%- endmacro %}
+
+{% macro product_card(p, score=None) -%}
+<article class="product-card" data-id="{{ p.id }}" data-category="{{ p.category }}" data-brand="{{ p.brand or '' }}"
+         data-price="{{ p.price|int }}" data-stock="{{ p.stock }}" data-score="{{ score if score is not none else '' }}">
+  <div class="product-visual">
+    <a href="{{ url_for('catalog.product', pid=p.id) }}"><img src="{{ p|product_image }}" alt="{{ p.name }}" loading="lazy"></a>
+    {% set label = ('Similarité %d %%' % (score * 100)) if score is not none else (p|badge) %}
+    {% if label %}<span class="product-badge"{% if score is not none %} title="Score de proximité entre les vecteurs de votre photo et de ce produit (similarité cosinus). Ce n’est pas une probabilité que ce soit le même objet."{% endif %}>{{ label }}</span>{% endif %}
+    <button type="button" class="heart-button {{ 'liked' if p.id in fav_ids }}" data-fav="{{ p.id }}" aria-label="Ajouter aux favoris">{{ icon('heart', 19, p.id in fav_ids) }}</button>
+    {% if p.stock > 0 %}<button type="button" class="quick-add" data-add="{{ p.id }}">Ajouter au panier</button>{% endif %}
+  </div>
+  <div class="product-info">
+    <p>{{ p.brand }}</p>
+    <h3><a href="{{ url_for('catalog.product', pid=p.id) }}">{{ p.name }}</a></h3>
+    {% if p.n_reviews %}<div class="rating"><span>{{ icon('star', 14, True) }}</span> {{ p.avg_rating|fr_rating }} <small>({{ p.n_reviews }})</small></div>{% endif %}
+    <div class="price">{{ p.price|mad }} {% if p.old_price %}<del>{{ p.old_price|mad }}</del>{% endif %}</div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro pagination(page, pages) -%}
+{% if pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  {% if page > 1 %}<a href="{{ page_url(page - 1) }}" rel="prev" aria-label="Page précédente">‹</a>{% endif %}
+  {% for n in range(1, pages + 1) %}
+    {% if n == 1 or n == pages or (n - page)|abs <= 1 %}
+      <a href="{{ page_url(n) }}" class="{{ 'active' if n == page }}" {% if n == page %}aria-current="page"{% endif %} aria-label="Page {{ n }}">{{ n }}</a>
+    {% elif (n - page)|abs == 2 %}<span class="ellipsis" aria-hidden="true">…</span>{% endif %}
+  {% endfor %}
+  {% if page < pages %}<a href="{{ page_url(page + 1) }}" rel="next" aria-label="Page suivante">›</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}

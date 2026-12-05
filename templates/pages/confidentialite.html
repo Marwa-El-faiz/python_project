@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Confidentialité et cookies — Vistora{% endblock %}
+{% block description %}Confidentialité et cookies{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Vos données</p><h1>Confidentialité et cookies</h1></div>
+  <h2>Données collectées</h2><p>Nom, e-mail, mot de passe (stocké haché), adresses et commandes. Les photos envoyées pour la recherche ne sont <b>jamais conservées</b> : seuls les identifiants et scores des résultats le sont (session et, si vous êtes connecté, historique).</p>
+  <h2>Cookies</h2><p>Un seul cookie technique de session. Aucun traceur publicitaire.</p>
+  <h2>Vos droits (loi 09-08, CNDP)</h2><p>Accès, rectification et opposition : écrivez-nous via la <a href="{{ url_for('pages.contact') }}">page contact</a>. Vous pouvez modifier votre profil dans <a href="{{ url_for('auth.account') }}">Mon compte</a>.</p>
+</div></main>
+{% endblock %}

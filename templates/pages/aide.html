@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Besoin d’aide ? — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Aide</p><h1>Besoin d’aide ?</h1>
+    <p>Vistora est un projet pédagogique : la boutique est une démonstration, les commandes sont simulées.</p></div>
+  <details open><summary>Comment fonctionne la recherche par photo ?</summary>
+    <p>Cliquez sur l’icône appareil photo, choisissez une image JPG, PNG ou WEBP (5 Mo maximum), puis lancez la recherche. Le site compare votre photo à celles du catalogue et classe les produits du plus ressemblant au moins ressemblant. Votre photo n’est pas conservée.</p></details>
+  <details><summary>Pourquoi une photo ne donne-t-elle aucun résultat ?</summary>
+    <p>Aucun produit n’atteint le niveau de ressemblance minimal. Essayez une photo nette, avec un seul objet bien visible et centré, sur fond simple.</p></details>
+  <details><summary>Comment passer commande ?</summary>
+    <p>Ajoutez des articles au panier, puis « Passer au paiement » : adresse, mode de livraison, confirmation. Il faut un compte. Le paiement est fictif : aucune carte n’est demandée.</p></details>
+  <details><summary>Où suivre ma commande ?</summary>
+    <p>Dans <a href="{{ url_for('orders.orders') }}">Mes commandes</a>, chaque commande a une page de suivi avec ses quatre statuts : confirmée, préparée, expédiée, livrée.</p></details>
+  <details><summary>Le code promo ne marche pas.</summary>
+    <p>Saisissez-le dans le panier, sans espace. Le code de démonstration est BIENVENUE10 (−10 %).</p></details>
+  <p class="legal-foot">Une autre question ? Contactez l’équipe du projet via votre enseignant encadrant.</p>
+</div></main>
+{% endblock %}

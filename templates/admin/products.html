@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% from "_macros.html" import pagination %}
+{% block title %}Produits — Administration — Vistora{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><p class="eyebrow dark">Administration</p><h1>Produits</h1><p>{{ total }} produit{{ 's' if total > 1 }}{{ ' pour « ' ~ q ~ ' »' if q }}</p></div>
+  <div class="admin-toolbar">
+    <form method="get" class="admin-search" role="search"><input name="q" value="{{ q }}" placeholder="Nom, marque, catégorie…" aria-label="Rechercher un produit" maxlength="100">
+      <select name="category" aria-label="Catégorie"><option value="">Toutes catégories</option>{% for c in categories %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}</select>
+      <select name="state" aria-label="État">{% for v, l in [('', 'Tous états'), ('active', 'En vente'), ('archived', 'Archivés'), ('low', 'Stock bas'), ('out', 'Ruptures')] %}<option value="{{ v }}" {{ 'selected' if v == state }}>{{ l }}</option>{% endfor %}</select><button class="button secondary">Filtrer</button></form>
+    <div class="admin-actions">{{ export_menu(links=[('Produits (filtres actuels)', url_for('admin.products', q=q, category=cat, state=state, export='csv'))], context='Export des produits correspondant aux filtres affichés', uid='products') }}<a class="button primary" href="{{ url_for('admin.product_new') }}">+ Nouveau produit</a></div>
+  </div>
+  {% if not items %}
+  <div class="empty-state"><h2>Aucun produit</h2><p>{{ 'Aucun résultat pour cette recherche.' if q else 'Le catalogue est vide : ajoutez un premier produit.' }}</p></div>
+  {% else %}
+  <form method="post" action="{{ url_for('admin.products_bulk') }}" id="bulk">{{ csrf_field() }}
+  <div class="bulkbar no-print"><label>Action sur la sélection<select name="action"><option value="archive">Archiver</option><option value="activate">Réactiver</option><option value="price_pct">Prix : changer de … %</option><option value="stock_set">Stock : fixer à…</option><option value="stock_add">Stock : ajouter…</option></select></label>
+    <label>Valeur<input name="value" placeholder="ex. -10 ou 25" size="10"></label><button class="button primary">Appliquer</button><label style="flex-direction:row;display:flex;gap:6px;align-items:center"><input type="checkbox" onclick="document.querySelectorAll('#bulk [name=ids]').forEach(c=>c.checked=this.checked)"> Tout cocher</label></div>
+  <div class="admin-table-wrap"><table class="admin-table">
+    <thead><tr><th></th><th></th><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th></th></tr></thead>
+    <tbody>
+    {% for p in items %}
+      <tr class="{{ 'muted' if not p.active }}">
+        <td><input type="checkbox" name="ids" value="{{ p.id }}" aria-label="Sélectionner"></td><td><img class="admin-thumb" src="{{ p|product_image }}" alt="" loading="lazy"></td>
+        <td><a href="{{ url_for('catalog.product', pid=p.id) if p.active else url_for('admin.product_edit', pid=p.id) }}"><b>{{ p.name }}</b></a>{% if not p.active %} <span class="pill warn">Archivé</span>{% endif %}<small>{{ p.brand or '—' }}</small></td>
+        <td>{{ p.category }}</td>
+        <td>{{ p.price|mad }}{% if p.old_price %}<small><s>{{ p.old_price|mad }}</s></small>{% endif %}</td>
+        <td class="{{ 'stock-zero' if p.stock == 0 else ('stock-low' if p.stock <= low_limit) }}">{{ 'Rupture' if p.stock == 0 else p.stock }}</td>
+        <td><div class="admin-actions">
+          <a class="button secondary" href="{{ url_for('admin.product_edit', pid=p.id) }}">Modifier</a>
+          <button class="button secondary" formmethod="post" formaction="{{ url_for('admin.product_archive', pid=p.id) }}" formnovalidate>{{ 'Archiver' if p.active else 'Réactiver' }}</button>
+          <button class="button danger" formmethod="post" formaction="{{ url_for('admin.product_delete', pid=p.id) }}" onclick="return confirm('Supprimer ce produit ?');">Supprimer</button>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div></form>
+  {{ pagination(page, pages) }}
+  {% endif %}
+</div>
+{% endblock %}

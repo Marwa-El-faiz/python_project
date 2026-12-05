@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Mot de passe oublié — Vistora{% endblock %}
+{% block description %}Mot de passe oublié{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Compte</p><h1>Mot de passe oublié</h1></div>
+  {% if not sent %}<form class="checkout-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Votre e-mail<input type="email" name="email" required></label><button class="button primary">Recevoir un lien</button></form>
+  {% else %}<p>Si cette adresse est connue, un lien a été préparé. Dans cette démonstration aucun e-mail n’est envoyé : le lien est écrit dans <code>logs/vistora.log</code>.</p>
+  {% if shown_link %}<p class="simulation-note">Mode démonstration : <a href="{{ shown_link }}">{{ shown_link }}</a></p>{% endif %}{% endif %}
+  <p><a href="{{ url_for('auth.login') }}">Retour à la connexion</a></p>
+</div></main>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}{{ 'Modifier' if product else 'Nouveau produit' }} — Administration — Vistora{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><p class="eyebrow dark">Administration</p><h1>{{ 'Modifier « ' ~ product.name ~ ' »' if product else 'Nouveau produit' }}</h1></div>
+  {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="admin-form" method="post" enctype="multipart/form-data" action="{{ url_for('admin.product_edit', pid=product.id) if product else url_for('admin.product_new') }}">
+    {{ csrf_field() }}
+    <label class="wide">Nom<input name="name" value="{{ v.name or '' }}" required minlength="2" maxlength="120"></label>
+    <label>Catégorie<select name="category" required>{% for c in categories %}<option {{ 'selected' if v.category == c }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Marque<input name="brand" value="{{ v.brand or '' }}" maxlength="80"></label>
+    <label>Prix (MAD)<input name="price" value="{{ v.price if v.price is not none else '' }}" inputmode="decimal" required></label>
+    <label>Ancien prix (MAD), facultatif<input name="old_price" value="{{ v.old_price if v.old_price is not none else '' }}" inputmode="decimal"></label>
+    <label>Stock<input name="stock" type="number" min="0" max="100000" value="{{ v.stock if v.stock is not none else '' }}" required></label>
+    <label>Étiquette<select name="badge"><option value="">Aucune</option>{% for b in badges %}<option {{ 'selected' if v.badge == b }}>{{ b }}</option>{% endfor %}</select></label>
+    <label class="wide">Fin de la vente flash, facultatif (heure UTC)<input name="flash_end" type="datetime-local" value="{{ v.flash_end or '' }}"><small>Demande un ancien prix. Le stock actuel devient le stock de départ de l’offre.</small></label>
+    <label class="wide">Description<textarea name="description" rows="4" maxlength="1000">{{ v.description or '' }}</textarea></label>
+    <div class="wide image-field">
+      {% if product %}<img class="admin-thumb big" id="current-image" src="{{ product|product_image }}" alt="Image actuelle">{% endif %}
+      <label>Photo{{ ' (laisser vide pour garder l’actuelle)' if product else '' }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" {{ '' if product else 'required' }}><small>JPG, PNG ou WEBP · {{ MAX_MB }} Mo max. Le vecteur CBIR du produit est recalculé à l’enregistrement.</small></label>
+    </div>
+    <div class="wide admin-form-actions"><a class="button secondary" href="{{ url_for('admin.products') }}">Annuler</a><button class="button primary">Enregistrer</button></div>
+  </form>
+</div>
+{% endblock %}

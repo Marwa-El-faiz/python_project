@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Mentions légales — Vistora{% endblock %}
+{% block description %}Mentions légales{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Informations légales</p><h1>Mentions légales</h1></div>
+  <p>Les informations ci-dessous sont des <b>valeurs de démonstration</b>, modifiables par variables d’environnement (<code>VISTORA_SHOP_*</code>).</p>
+  <ul><li>Éditeur : {{ shop.name }}</li><li>Statut : {{ shop.legal }}</li><li>Adresse : {{ shop.address }}</li><li>Téléphone : {{ shop.phone }}</li><li>WhatsApp : {{ shop.whatsapp }}</li><li>E-mail : {{ shop.email }}</li></ul>
+  <p>Photos de produits : jeu de données public « clothing-dataset » (voir SOURCES.md). Prix, stocks et marques sont simulés.</p>
+</div></main>
+{% endblock %}

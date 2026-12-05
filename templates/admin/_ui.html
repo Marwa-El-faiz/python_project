@@ -1,0 +1,27 @@
+{#- Composants réutilisables de l'administration. Import : {% from "admin/_ui.html" import export_menu with context %}
+    export_menu : UN bouton « Exporter » (jamais dans les onglets de période) qui ouvre un menu accessible.
+      datasets      [(clé, libellé)] jeux de données de GET /admin/api/export/<clé> (CSV, et XLSX si openpyxl est installé)
+      range         période exportée (0|1|7|30|90|365) ; follow_range : suit ?range= de l'URL (tableau de bord)
+      links         [(libellé, url)] exports CSV existants d'une page (filtres actuels), téléchargés de la même façon
+      context       rappel de ce qui est exporté (« Période : 30 derniers jours · Comparaison : non incluse »)
+      print         ajoute « PDF » (version imprimable de la page, styles d'impression)
+    Le comportement (chargement, toast, clavier) est dans static/js/admin/export.js. -#}
+{% from "admin/_icons.html" import icon %}
+{% macro export_menu(datasets=[], range=30, links=[], context='', follow_range=False, print=False, uid='1') -%}
+<div class="adm-export" data-export{% if follow_range %} data-export-follow-range{% endif %}>
+  <button type="button" class="adm-tool" data-export-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="exp-{{ uid }}">{{ icon('download', 16) }}<span>Exporter</span>{{ icon('chevron-down', 14) }}</button>
+  <div class="adm-export-pop" id="exp-{{ uid }}" role="menu" aria-label="Exporter" hidden>
+    <p class="adm-export-ctx" data-export-context>{{ context }}</p>
+    {% for key, label in datasets %}
+    <div class="adm-export-row" role="group" aria-label="{{ label }}"><span>{{ label }}</span>
+      <button type="button" role="menuitem" data-export-url="{{ url_for('admin.api_export', dataset=key, format='csv', range=range) }}" data-dataset="{{ key }}">CSV</button>
+      {%- if xlsx_available %}<button type="button" role="menuitem" data-export-url="{{ url_for('admin.api_export', dataset=key, format='xlsx', range=range) }}" data-dataset="{{ key }}">XLSX</button>{% endif %}
+    </div>
+    {% endfor %}
+    {% for label, url in links %}
+    <div class="adm-export-row" role="group" aria-label="{{ label }}"><span>{{ label }}</span><button type="button" role="menuitem" data-export-url="{{ url }}" data-direct>CSV</button></div>
+    {% endfor %}
+    {% if print %}<div class="adm-export-row" role="group" aria-label="PDF"><span>Cette page</span><button type="button" role="menuitem" data-export-print>PDF (imprimer)</button></div>{% endif %}
+  </div>
+</div>
+{%- endmacro %}

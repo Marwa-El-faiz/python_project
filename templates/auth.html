@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set hide_chrome = True %}
+{% block title %}{{ 'Créer un compte' if mode == 'register' else 'Connexion' }} — Vistora{% endblock %}
+{% block content %}
+<main class="auth-page">
+  <section>
+    <a class="logo dark-logo" href="{{ url_for('catalog.home') }}">Vistora<span>.</span></a>
+    <form class="auth-form" method="post" action="{{ url_for('auth.' ~ mode) }}{{ '?next=' ~ next if next }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p class="eyebrow dark">Marhba bik !</p>
+      <h1>{{ 'Créez votre compte.' if mode == 'register' else 'Ravi de vous revoir.' }}</h1>
+      <p>{{ 'Rejoignez Vistora pour enregistrer vos favoris et suivre vos commandes.' if mode == 'register' else 'Connectez-vous pour retrouver vos favoris et vos commandes.' }}</p>
+      {% if mode == 'register' %}<label>Nom complet<input name="name" required maxlength="80" autocomplete="name"></label>{% endif %}
+      <label>E-mail<input type="email" name="email" placeholder="vous@exemple.ma" required autocomplete="email"></label>
+      <label>Mot de passe<input type="password" name="password" required minlength="{{ 6 if mode == 'register' else 1 }}" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"></label>
+      <button class="button primary">{{ 'Créer mon compte' if mode == 'register' else 'Se connecter' }}</button>
+      <small>{% if mode == 'register' %}Déjà un compte ? <a href="{{ url_for('auth.login', next=next) }}"><b>Se connecter</b></a>{% else %}Pas encore de compte ? <a href="{{ url_for('auth.register', next=next) }}"><b>Créer un compte</b></a>{% endif %}</small>
+    </form>
+  </section>
+  <aside><div class="zellige"></div><blockquote>« Les belles trouvailles commencent souvent par un simple regard. »</blockquote><span>Prends en photo, trouve en un clic.</span></aside>
+</main>
+{% endblock %}

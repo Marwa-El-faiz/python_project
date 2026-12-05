@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% from "_macros.html" import pagination %}
+{% block title %}Commandes — Administration — Vistora{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><p class="eyebrow dark">Administration</p><h1>Commandes</h1><p>{{ total }} commande{{ 's' if total > 1 }}{{ ' « ' ~ status ~ ' »' if status }}</p></div>
+  <form method="get" class="filters"><input type="hidden" name="status" value="{{ status }}">
+    <label>Recherche<input name="q" value="{{ f.q }}" placeholder="N°, client, e-mail" maxlength="60"></label><label>Du<input type="date" name="from" value="{{ f['from'] }}"></label><label>Au<input type="date" name="to" value="{{ f.to }}"></label>
+    <label>Ville<select name="city"><option value="">Toutes</option>{% for c in cities %}<option {{ 'selected' if c == f.city }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Paiement<select name="pay"><option value="">Tous</option><option value="card" {{ 'selected' if f.pay == 'card' }}>Carte</option><option value="cod" {{ 'selected' if f.pay == 'cod' }}>À la livraison</option></select></label>
+    <button class="button secondary">Filtrer</button>{{ export_menu(links=[('Commandes (filtres actuels)', url_for('admin.orders', export='csv', status=status, q=f.q, city=f.city, pay=f.pay, **{'from': f['from'], 'to': f.to}))], context='Export des commandes correspondant aux filtres affichés', uid='orders') }}</form>
+  <div class="admin-filters"><a href="{{ url_for('admin.orders') }}" class="{{ 'active' if not status }}">Toutes</a>{% for s in statuses %}<a href="{{ url_for('admin.orders', status=s) }}" class="{{ 'active' if status == s }}">{{ s }}</a>{% endfor %}</div>
+  {% if not orders %}
+  <div class="empty-state"><h2>Aucune commande</h2><p>Rien à afficher pour ce filtre.</p></div>
+  {% else %}
+  <div class="admin-table-wrap"><table class="admin-table">
+    <thead><tr><th>N°</th><th>Client</th><th>Date</th><th>Articles</th><th>Total</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+      <tr><td><b>VIS-{{ '%05d' % o.id }}</b></td><td>{{ o.customer }}<small>{{ o.city or '' }}</small></td><td>{{ o.created_at|fr_date }}</td><td>{{ o.n_items }}</td><td>{{ o.total|mad }}</td><td><span class="status-pill">{{ o.status }}</span></td>
+        <td><div class="admin-actions"><a class="button secondary" href="{{ url_for('admin.order_detail', oid=o.id) }}">Ouvrir</a></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page, pages) }}
+  {% endif %}
+</div>
+{% endblock %}

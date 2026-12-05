@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% block title %}Journal d’activité{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Journal d’activité</h1><p>{{ rows|length }} entrée(s) (500 maximum affichées)</p></div>
+  <form method="get" class="filters"><label>Administrateur<select name="who"><option value="">Tous</option>{% for a in admins %}<option {{ 'selected' if a == who }}>{{ a }}</option>{% endfor %}</select></label>
+    <label>Du<input type="date" name="from" value="{{ start }}"></label><label>Au<input type="date" name="to" value="{{ end }}"></label><label>Mot clé<input name="q" value="{{ q }}" maxlength="60"></label>
+    <button class="button secondary">Filtrer</button>{{ export_menu(links=[('Journal (filtres actuels)', url_for('admin.audit_page', who=who, **{'from': start, 'to': end, 'q': q, 'export': 'csv'}))], context='Export du journal correspondant aux filtres affichés', uid='audit') }}</form>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Administrateur</th><th>Action</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.created_at|fr_date }}</td><td>{{ r.admin_email }}</td><td>{{ r.action }}</td></tr>{% else %}<tr><td colspan="3">Aucune action.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

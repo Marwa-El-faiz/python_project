@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+{% block title %}Mes favoris — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Vos coups de cœur</p><h1>Mes favoris</h1></div>
+  {% if items %}<div class="product-grid">{% for p in items %}{{ product_card(p) }}{% endfor %}</div>
+  {% else %}<div class="empty-state"><h2>Rien ici pour l’instant</h2><p>Va chouf les produits et touche le cœur pour les garder ici.</p><a class="button primary" href="{{ url_for('catalog.home') }}">Découvrir les pépites</a></div>{% endif %}
+</div></main>
+{% endblock %}

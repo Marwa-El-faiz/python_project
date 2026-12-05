@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+{% block title %}Mes recherches photo — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Historique</p><h1>Mes recherches photo</h1><p>Seuls les résultats sont conservés (20 dernières recherches) : jamais la photo.</p></div>
+  {% if not entries %}<div class="empty-state"><h2>Aucune recherche pour le moment</h2></div>{% endif %}
+  <ul class="history">{% for e in entries %}<li><a href="{{ url_for('search.history_open', hid=e.id) }}"><b>Recherche du {{ e.created_at|fr_date }}</b></a>{% if e.q %} · « {{ e.q }} »{% endif %} · {{ e.n }} résultat{{ 's' if e.n > 1 }}
+    {% for p in e.top %}<img src="{{ p|product_image }}" alt="{{ p.name }}" width="48">{% endfor %}</li>{% endfor %}</ul>
+</div></main>
+{% endblock %}

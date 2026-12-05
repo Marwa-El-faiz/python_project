@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% from "_macros.html" import pagination %}
+{% block title %}Stock{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Stock</h1><p>Stock bas : {{ low }} unités ou moins</p></div>
+  <div class="adm-tabs"><a href="{{ url_for('admin.stock') }}" class="{{ 'active' if not flt }}">Tous</a><a href="{{ url_for('admin.stock', filter='low') }}" class="{{ 'active' if flt == 'low' }}">Stock bas</a><a href="{{ url_for('admin.stock', filter='out') }}" class="{{ 'active' if flt == 'out' }}">Ruptures</a></div>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>Catégorie</th><th>Stock</th><th>Réapprovisionner / ajuster</th></tr></thead><tbody>
+  {% for p in items %}<tr><td><a href="{{ url_for('admin.product_edit', pid=p.id) }}">{{ p.name }}</a></td><td>{{ p.category }}</td><td class="{{ 'stock-zero' if p.stock == 0 else ('stock-low' if p.stock <= low) }}">{{ 'Rupture' if p.stock == 0 else p.stock }}</td>
+    <td><form method="post" class="admin-inline-form" style="margin:0">{{ csrf_field() }}<input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="filter" value="{{ flt }}"><input name="quantity" type="number" value="10" style="width:90px" aria-label="Quantité (négative pour retirer)"><input name="note" placeholder="Note (fournisseur…)" maxlength="100"><button class="button secondary">Appliquer</button></form></td></tr>{% endfor %}</tbody></table></div>
+  {{ pagination(page, pages) }}
+  <section class="admin-panel" style="margin-top:22px"><h2>Derniers mouvements</h2>{% if not moves %}<p class="admin-empty">Aucun mouvement.</p>{% else %}<ul class="admin-plain">{% for m in moves %}<li><span>{{ m.name }}<small class="muted"> · {{ m.reason }} · {{ m.by_who }}</small></span><span>{{ m.created_at|fr_date }}</span><b>{{ '%+d' % m.delta }}</b></li>{% endfor %}</ul>{% endif %}</section>
+</div>
+{% endblock %}

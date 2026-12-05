@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+{% block title %}Comparateur — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Comparateur</p><h1>Comparer des produits</h1></div>
+  {% if not items %}<div class="empty-state"><h2>Aucun produit à comparer</h2><p>Utilisez le bouton « Comparer » sur une fiche produit (jusqu’à 4).</p></div>
+  {% else %}
+  <div class="table-wrap"><table class="compare-table">
+    <tr><th></th>{% for p in items %}<td><a href="{{ url_for('catalog.product', pid=p.id) }}"><img src="{{ p|product_image }}" alt="" width="120"><br><b>{{ p.name }}</b></a>
+      <form method="post" action="{{ url_for('catalog.compare_toggle', pid=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button">Retirer</button></form></td>{% endfor %}</tr>
+    <tr><th>Prix</th>{% for p in items %}<td>{{ p.price|mad }}</td>{% endfor %}</tr>
+    <tr><th>Marque</th>{% for p in items %}<td>{{ p.brand or '—' }}</td>{% endfor %}</tr>
+    <tr><th>Catégorie</th>{% for p in items %}<td>{{ p.category }}{% if p.subcategory %} / {{ p.subcategory }}{% endif %}</td>{% endfor %}</tr>
+    <tr><th>Couleur</th>{% for p in items %}<td>{{ p.color or '—' }}</td>{% endfor %}</tr>
+    <tr><th>Note</th>{% for p in items %}<td>{% if p.n_reviews %}{{ p.avg_rating|fr_rating }} ({{ p.n_reviews }} avis){% else %}—{% endif %}</td>{% endfor %}</tr>
+    <tr><th>Stock</th>{% for p in items %}<td>{{ 'Rupture' if p.stock <= 0 else ('En stock' if p.stock > 5 else 'Plus que %d' % p.stock) }}</td>{% endfor %}</tr>
+  </table></div>
+  <form method="post" action="{{ url_for('catalog.compare_clear') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary">Vider le comparateur</button></form>
+  {% endif %}
+</div></main>
+{% endblock %}

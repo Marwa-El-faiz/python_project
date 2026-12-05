@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Moteur de recherche image{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Moteur de recherche par image</h1></div>
+  <div class="kpis"><div class="kpi"><span>Moteur actif</span><b style="font-size:17px">{{ label }}</b></div><div class="kpi"><span>Produits indexés</span><b>{{ indexed if indexed is not none else '—' }}</b><small>sur {{ products }} produits</small></div></div>
+  {% if stub %}<div class="adm-flash error">Le moteur actif est le bouchon : aucun vecteur réel. Choisissez le moteur de référence avec VISTORA_ENGINE=baseline.</div>{% endif %}
+  <section class="admin-panel"><h2>Réindexer</h2><p>Recalcule les vecteurs de tous les produits à partir de leurs photos (utile après un import de masse ou un changement de moteur). Peut durer plusieurs minutes avec un grand catalogue.</p>
+    <form method="post" onsubmit="return confirm('Lancer la réindexation complète ?')">{{ csrf_field() }}<button class="button primary" {{ '' if can_rebuild else 'disabled' }}>Reconstruire l’index</button></form>
+    {% if not can_rebuild %}<p class="muted">Ce moteur n’expose pas de fonction <code>rebuild</code>.</p>{% endif %}</section>
+  <p><a href="{{ url_for('admin.search_stats') }}">Évaluer la qualité du moteur {{ icon('arrow-right', 16) }}</a></p>
+</div>
+{% endblock %}

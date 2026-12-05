@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, product_card %}
+{% block title %}{{ p.name }} — Vistora{% endblock %}
+{% block description %}{{ p.name }}{% if p.brand %} {{ p.brand }}{% endif %} — {{ p.price|mad }}. {{ (p.description or '')[:140] }}{% endblock %}
+{% block head_extra %}<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"Product","name":p.name,"brand":p.brand,"category":p.category,"description":p.description,"image":url_for('catalog.dataset_file', filename=p.image_path.split('dataset/',1)[-1], _external=True),"offers":{"@type":"Offer","priceCurrency":"MAD","price":p.price,"availability":"https://schema.org/InStock" if p.stock>0 else "https://schema.org/OutOfStock"}}|tojson }}</script>{% endblock %}
+{% block content %}
+<main class="page-surface product-page"><div class="container">
+  <div class="breadcrumbs"><a href="{{ url_for('catalog.home') }}">Accueil</a> / <a href="{{ url_for('catalog.category', slug=p.category) }}">{{ p.category }}</a> / {{ p.name }}</div>
+  <div class="product-detail">
+    <div class="gallery">
+      <div class="thumbs"><button type="button" class="active" aria-label="Photo 1"><img src="{{ p|product_image }}" alt=""></button></div>
+      <div class="main-photo"><img src="{{ p|product_image }}" alt="{{ p.name }}"></div>
+    </div>
+    <div class="buy-panel">
+      <p class="eyebrow dark">{{ p.brand }}{% if p.brand %} · {% endif %}{{ p.category }}</p>
+      <h1>{{ p.name }}</h1>
+      {% if p.n_reviews %}<div class="detail-rating"><span>{{ '★' * (p.avg_rating|round|int) }}</span> {{ p.avg_rating|fr_rating }} <a href="#reviews">{{ p.n_reviews }} avis</a></div>{% endif %}
+      <div class="detail-price">{{ p.price|mad }} {% if p.old_price %}<del>{{ p.old_price|mad }}</del><b>Économisez {{ (p.old_price - p.price)|mad }}</b>{% endif %}</div>
+      {% if p.stock <= 0 %}<span class="stock-badge out">Rupture de stock</span>
+      {% elif p.stock <= 5 %}<span class="stock-badge">Plus que {{ p.stock }} en stock</span>
+      {% else %}<span class="stock-badge ok">En stock</span>{% endif %}
+
+      <form class="purchase-row" action="{{ url_for('cart.cart_add', pid=p.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="quantity" data-max="{{ p.stock }}"><button type="button" data-qty="-1" aria-label="Moins">−</button><span id="qty-label">1</span><button type="button" data-qty="1" aria-label="Plus">+</button></div>
+        <input type="hidden" name="quantity" id="qty-input" value="1">
+        <button class="button primary grow" {{ 'disabled' if p.stock <= 0 }}>{{ icon('bag') }} Ajouter au panier</button>
+        <button type="button" class="icon-outline {{ 'liked' if p.id in fav_ids }}" data-fav="{{ p.id }}" aria-label="Favoris">{{ icon('heart', 22, p.id in fav_ids) }}</button>
+      </form>
+      {% if p.stock <= 0 %}<form action="{{ url_for('catalog.stock_alert', pid=p.id) }}" method="post">{% if user %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary">{{ 'Annuler l’alerte de retour en stock' if alert else 'Prévenez-moi du retour en stock' }}</button>{% else %}<a class="button secondary" href="{{ url_for('auth.login', next=request.path) }}">Connectez-vous pour être prévenu du retour en stock</a>{% endif %}</form>{% endif %}
+      <form action="{{ url_for('catalog.compare_toggle', pid=p.id) }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary">{{ 'Retirer du comparateur' if in_compare else 'Comparer' }}</button></form>
+      <div class="delivery-notes"><p>{{ icon('truck') }} Livraison : 3 à 5 jours (express 24 à 48 h)</p><p>{{ icon('shield') }} <a href="{{ url_for('pages.retours') }}">Retours sous {{ 7 }} jours</a> · paiement fictif : démonstration, aucune somme débitée</p></div>
+    </div>
+  </div>
+
+  <div class="product-tabs" id="reviews">
+    <nav><button type="button" class="active" data-tab="description">Description</button><button type="button" data-tab="avis">Avis ({{ p.n_reviews }})</button></nav>
+    <div data-panel="description"><h2>{{ p.name }}</h2><p>{{ p.description or 'Aucune description pour le moment.' }}</p></div>
+    <div data-panel="avis" hidden>
+      {% if reviews %}
+      <div class="rating-panel">
+        <div><strong>{{ p.avg_rating|fr_rating }}</strong><span>{{ '★' * (p.avg_rating|round|int) }}</span><p>{{ p.n_reviews }} avis</p></div>
+        {% for r in reviews %}<div class="review"><b>{{ r.title or 'Avis client' }}</b><span>{{ '★' * r.rating }}</span><p>{{ r.comment }}</p><small>{{ r.author }}{% if r.verified %} · <b class="verified">Achat vérifié</b>{% endif %}</small>
+          <form action="{{ url_for('catalog.review_helpful', rid=r.id) }}" method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button" {{ 'disabled' if not user }}>{{ 'Utile ✓' if r.id in voted else 'Utile' }} ({{ r.helpful }})</button></form></div>{% endfor %}
+      </div>
+      {% else %}<p>Aucun avis pour le moment. Soyez le premier !</p>{% endif %}
+      {% if user %}
+      <form class="review-form" action="{{ url_for('catalog.add_review', pid=p.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <h3>Donner mon avis</h3>
+        <label>Note<select name="rating" required><option value="">Choisir…</option>{% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ '★' * n }}</option>{% endfor %}</select></label>
+        <label>Titre<input name="title" maxlength="80"></label>
+        <label>Commentaire<textarea name="comment" rows="3" maxlength="600" required></textarea></label>
+        <button class="button primary">Publier mon avis</button>
+      </form>
+      {% else %}<p><a href="{{ url_for('auth.login', next=request.path) }}"><b>Connectez-vous</b></a> pour donner votre avis.</p>{% endif %}
+    </div>
+  </div>
+</div>
+</main>
+
+{% if similar %}
+<section class="selection"><div class="container">
+  <div class="section-heading split"><div><p class="eyebrow dark">Dans le même univers</p><h2>{{ 'Visuellement proches' if similar_visual else 'Vous aimerez aussi' }}</h2></div></div>
+  <div class="product-grid">{% for s, score in similar %}{{ product_card(s, score) }}{% endfor %}</div>
+</div></section>
+{% endif %}
+{% endblock %}

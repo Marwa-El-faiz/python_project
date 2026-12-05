@@ -1,0 +1,118 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Vistora — Prends en photo, trouve en un clic{% endblock %}</title>
+  <meta name="description" content="{% block description %}Vistora : boutique en ligne marocaine (démonstration) avec recherche de produits par photo.{% endblock %}">
+  <meta property="og:title" content="{{ self.title() }}"><meta property="og:type" content="website">
+  <link rel="canonical" href="{{ request.base_url }}">
+  {% block head_extra %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="app-shell">
+{% if not hide_chrome %}
+  <header class="site-header">
+    {% if user and user.is_admin %}<div class="admin-preview-bar" role="status">Aperçu de la boutique en lecture seule — les comptes administrateurs ne peuvent ni commander ni laisser d’avis. <a href="{{ url_for('admin.dashboard') }}">← Retour à l’espace administration</a></div>{% endif %}
+    <div class="announcement">Livraison offerte dès {{ FREE_SHIPPING }} MAD <span>·</span> Code BIENVENUE10</div>
+    <div class="header-main container">
+      <a class="logo logo-button" href="{{ url_for('catalog.home') }}" aria-label="Accueil Vistora">Vistora<span>.</span></a>
+      <form class="search-box" action="{{ url_for('search.search') }}" method="get" role="search">
+        {{ icon('search', 19) }}
+        <input name="q" value="{{ q or '' }}" aria-label="Rechercher" placeholder="Un produit, une marque, une envie…" maxlength="100">
+        <button type="button" data-upload-trigger aria-label="Rechercher par photo">{{ icon('camera', 21) }}</button>
+      </form>
+      <nav class="header-actions" aria-label="Actions">
+        <a class="icon-link" href="{{ url_for('catalog.compare') }}" aria-label="Comparateur, {{ compare_count }} produits">⇄{% if compare_count %}<sup>{{ compare_count }}</sup>{% endif %}</a>
+        {% if user and user.is_admin %}
+        <a class="account-button" href="{{ url_for('admin.dashboard') }}">{{ icon('user') }}<span>Espace admin</span></a>
+        {% else %}
+        <a class="icon-link" href="{{ url_for('catalog.favorites') }}" aria-label="Favoris">{{ icon('heart') }}</a>
+        <a class="bag-button" href="{{ url_for('cart.cart') }}" aria-label="Panier, {{ cart_count }} articles">{{ icon('bag') }}<span id="cart-count">{{ cart_count }}</span></a>
+        <a class="account-button" href="{{ url_for('auth.account') if user else url_for('auth.login') }}">{{ icon('user') }}<span>{{ user.name.split()[0] if user else 'Compte' }}</span></a>
+        {% endif %}
+      </nav>
+      <button class="mobile-menu" type="button" id="menu-toggle" aria-label="Menu">{{ icon('menu') }}</button>
+    </div>
+    <div class="category-bar" id="category-bar">
+      <nav class="container">
+        <a href="{{ url_for('catalog.category', slug='nouveautes') }}">Nouveautés</a>
+        {% for c in CATEGORIES %}<a href="{{ url_for('catalog.category', slug=c) }}">{{ c }}</a>{% endfor %}
+        <a class="active" href="{{ url_for('catalog.category', slug='bons-plans') }}">Bons plans</a>
+      </nav>
+    </div>
+  </header>
+{% endif %}
+
+  {% block content %}{% endblock %}
+
+{% if not hide_chrome %}
+  <footer>
+    <div class="container footer-grid">
+      <div class="footer-brand"><a href="{{ url_for('catalog.home') }}" class="logo">Vistora<span>.</span></a><p>Le Maroc qu’on aime,<br>à portée de regard.</p><span lang="ar">شوف، لقا، فرح</span></div>
+      <div><h4>Explorer</h4><a href="{{ url_for('catalog.category', slug='nouveautes') }}">Nouveautés</a><a href="{{ url_for('catalog.category', slug='bons-plans') }}">Bons plans</a><a href="{{ url_for('catalog.favorites') }}">Mes favoris</a></div>
+      <div><h4>À votre service</h4><a href="{{ url_for('pages.aide') }}">Besoin d’aide ?</a><a href="{{ url_for('pages.livraison') }}">Livraison &amp; retours</a><a href="{{ url_for('pages.retours') }}">Rétractation</a><a href="{{ url_for('pages.contact') }}">Contact</a><a href="{{ url_for('orders.orders') }}">Mes commandes</a></div>
+      <div><h4>Projet pédagogique</h4><p>Vistora est une démonstration : prix, stocks, marques et paiement sont simulés.</p></div>
+    </div>
+    <div class="container footer-bottom"><span>© 2026 Vistora. Fait avec soin au Maroc.</span><span><a href="{{ url_for('pages.confidentialite') }}">Confidentialité</a> · <a href="{{ url_for('pages.mentions') }}">Mentions légales</a> · <a href="{{ url_for('pages.conditions') }}">Conditions</a></span></div>
+  </footer>
+
+  <nav class="bottom-tabs">
+    <a href="{{ url_for('catalog.home') }}">{{ icon('search') }}<span>Accueil</span></a>
+    <button type="button" data-upload-trigger>{{ icon('camera') }}<span>Photo</span></button>
+    <a href="{{ url_for('cart.cart') }}">{{ icon('bag') }}<span>Panier</span></a>
+    <a href="{{ url_for('auth.account') if user else url_for('auth.login') }}">{{ icon('user') }}<span>Compte</span></a>
+  </nav>
+
+  <!-- Recherche par image : champ fichier + aperçu (EF-03 / EF-04) -->
+  <form id="image-form" action="{{ url_for('search.search') }}" method="post" enctype="multipart/form-data" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" id="image-input" name="image" accept="image/jpeg,image/png,image/webp">
+    <input type="hidden" name="q" id="image-q" value="{{ q or '' }}">
+  </form>
+
+  <div class="analysis-overlay" id="preview-modal" hidden>
+    <div class="crop-card">
+      <div class="modal-head"><div><p class="eyebrow dark">Recherche visuelle</p><h2>Votre photo</h2></div><button type="button" data-preview="cancel" aria-label="Fermer">{{ icon('close') }}</button></div>
+      <p>Vérifiez l’image, puis lancez la recherche. Formats JPG, PNG, WEBP · {{ MAX_MB }} Mo max.</p>
+      <div class="crop-area" id="crop-area">
+        <img id="preview-img" alt="Photo sélectionnée" style="opacity:1" draggable="false">
+        <div class="crop-frame" id="crop-frame" hidden aria-label="Zone de recherche : déplacez le cadre ou ses coins">
+          <i data-handle="nw"></i><i data-handle="ne"></i><i data-handle="sw"></i><i data-handle="se"></i>
+        </div>
+      </div>
+      <p class="crop-hint">Astuce : cadrez l’article seul pour de meilleurs résultats (déplacez le cadre ou tirez sur ses coins).</p>
+      <div class="crop-actions">
+        <button type="button" class="button secondary" data-preview="cancel">Annuler</button>
+        <button type="button" class="button secondary" data-preview="resetcrop" id="reset-crop" hidden>Image entière</button>
+        <button type="button" class="button secondary" data-preview="replace">Remplacer</button>
+        <button type="button" class="button primary" data-preview="search">Lancer la recherche {{ icon('search', 18) }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="analysis-overlay" id="analysis-overlay" role="status" aria-live="polite" hidden>
+    <div class="analysis-card">
+      <div class="scan-photo"><img id="scan-img" alt=""><span class="scan-line"></span></div>
+      <p class="eyebrow">Vistora regarde ton image</p>
+      <h2>On cherche la pépite<span class="dots">...</span></h2>
+      <p>On compare les formes, les matières et les détails.</p>
+    </div>
+  </div>
+{% endif %}
+
+  <div id="toasts" aria-live="polite">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="toast {{ 'error' if cat == 'error' }}"><span>{{ icon('shield' if cat == 'error' else 'bag', 18) }}</span> {{ msg }}</div>
+    {% endfor %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <div id="cookie-banner" class="cookie-banner" hidden role="dialog" aria-label="Cookies">Vistora n’utilise qu’un cookie technique (session) : aucun traceur. <a href="{{ url_for('pages.confidentialite') }}">En savoir plus</a> <button type="button" id="cookie-ok" class="button primary">OK</button></div>
+  <script src="{{ url_for('static', filename='js/extras.js') }}" defer></script>
+</body>
+</html>

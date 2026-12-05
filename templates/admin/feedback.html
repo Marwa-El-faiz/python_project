@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Retours sur la recherche par image — Administration — Vistora{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><p class="eyebrow dark">Administration</p><h1>Retours sur la recherche par image</h1></div>
+  <p><a class="button secondary" href="{{ url_for('admin.feedback', format='csv') }}">Exporter les votes (CSV)</a></p>
+  <table class="compare-table"><tr><th>Produit</th><th>{{ icon('thumbs-up', 16) }} Pertinent</th><th>{{ icon('thumbs-down', 16) }} Non pertinent</th></tr>{% for r in rows %}<tr><td><a href="{{ url_for('catalog.product', pid=r.id) }}">{{ r.name }}</a></td><td>{{ r.up }}</td><td>{{ r.down }}</td></tr>{% else %}<tr><td colspan="3">Aucun vote.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

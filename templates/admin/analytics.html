@@ -1,0 +1,108 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% block title %}Analytique{% endblock %}
+{% block content %}
+{#- Coque : filtres, onglets et panneaux ; les chiffres et graphiques viennent de GET /admin/api/analytics/<section> (static/js/admin/analytics.js).
+    Les exports ?export=sales|products|categories de la route restent pris en charge côté serveur. -#}
+{% macro panel(key, title, help, wide=False) %}
+<section class="admin-panel adm-an-panel{{ ' adm-span2' if wide }}" data-an-panel="{{ key }}" aria-labelledby="an-{{ key }}">
+  <header class="adm-sp-head"><h2 id="an-{{ key }}">{{ title }}</h2>
+    <span class="adm-sp-tools"><button type="button" class="adm-tool" data-an-table aria-pressed="false">{{ icon('table', 16) }}<span data-label>Voir en tableau</span></button><button type="button" class="adm-tool" data-an-full aria-label="Plein écran : {{ title }}">{{ icon('expand', 16) }}</button></span></header>
+  <p class="adm-sp-help">{{ help }}</p>
+  <div class="adm-sp-stage" data-an-stage><canvas role="img" aria-label="{{ title }}"></canvas><p class="adm-trend-empty" data-an-empty hidden>Aucune donnée sur cette période.</p></div>
+  <div class="adm-sp-tablebox admin-table-wrap" data-an-tablebox hidden></div>
+  <p class="adm-sp-note muted" data-an-note></p>
+</section>
+{% endmacro %}
+{% macro box(key, title, help, wide=False) %}
+<section class="admin-panel adm-an-panel{{ ' adm-span2' if wide }}" data-an-panel="{{ key }}" aria-labelledby="an-{{ key }}">
+  <header class="adm-sp-head"><h2 id="an-{{ key }}">{{ title }}</h2></header>
+  <p class="adm-sp-help">{{ help }}</p>
+  <div class="admin-table-wrap" data-an-body></div>
+  <p class="adm-sp-note muted" data-an-note></p>
+</section>
+{% endmacro %}
+{% set a = request.args %}
+{% set r0 = a.get('range') or a.get('days') %}
+{% set start = r0 if r0 in ['7', '30', '90', '365'] else '30' %}
+{% set cmp = a.get('compare') if a.get('compare') in ['none', 'prev', 'year'] else 'none' %}
+{% set gran = a.get('granularity') if a.get('granularity') in ['day', 'week', 'month'] else ('week' if start == '365' else 'day') %}
+{% set tabs = [('sales-detail', 'Ventes'), ('products', 'Produits'), ('clients', 'Clients'), ('geo', 'Géographie et paiements'), ('ops', 'Opérations')] %}
+{% set tab = a.get('tab') if a.get('tab') in ['sales-detail', 'products', 'clients', 'geo', 'ops'] else 'sales-detail' %}
+<div class="adm-page" data-analytics data-api="{{ url_for('admin.api_analytics', section='sales') }}" data-range="{{ start }}" data-compare="{{ cmp }}" data-granularity="{{ gran }}" data-category="{{ a.get('category', '') }}" data-tab="{{ tab }}">
+  <div class="page-intro"><h1>Analytique</h1><p data-an-context>Période : {{ {'7': '7 derniers jours', '30': '30 derniers jours', '90': '90 derniers jours', '365': '12 derniers mois'}[start] }}</p></div>
+
+  <div class="adm-toolbar" role="toolbar" aria-label="Filtres de l’analytique">
+    <div class="adm-seg" role="group" aria-label="Période">{% for v, l in [('7', '7 j'), ('30', '30 j'), ('90', '90 j'), ('365', '12 mois')] %}<button type="button" data-an-set="range" data-value="{{ v }}" aria-pressed="{{ 'true' if v == start else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <div class="adm-seg" role="group" aria-label="Comparaison" data-an-for="sales-detail">{% for v, l in [('none', 'Sans comparaison'), ('prev', 'Période précédente'), ('year', 'Année précédente')] %}<button type="button" data-an-set="compare" data-value="{{ v }}" aria-pressed="{{ 'true' if v == cmp else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <div class="adm-seg" role="group" aria-label="Regroupement" data-an-for="sales-detail clients ops">{% for v, l in [('day', 'Jour'), ('week', 'Semaine'), ('month', 'Mois')] %}<button type="button" data-an-set="granularity" data-value="{{ v }}" aria-pressed="{{ 'true' if v == gran else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <label class="adm-select" data-an-for="products"><span class="sr-only">Catégorie</span>
+      <select data-an-category aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option>{% for c in analytics_categories() %}<option value="{{ c }}"{{ ' selected' if c == a.get('category') }}>{{ c }}</option>{% endfor %}</select></label>
+    <span class="adm-toolbar-sp"></span>
+    <span class="adm-updated muted" data-an-updated aria-live="polite"></span>
+    <button type="button" class="adm-tool" data-an-refresh>{{ icon('refresh', 16) }}<span>Actualiser</span></button>
+    {{ export_menu(datasets=[('sales', 'Ventes par jour'), ('products', 'Produits vendus'), ('categories', 'Catégories'), ('cities', 'Villes'), ('payments', 'Modes de paiement')], range=start, follow_range=True, print=True,
+                   context='Période : ' ~ {'7': '7 derniers jours', '30': '30 derniers jours', '90': '90 derniers jours', '365': '12 derniers mois'}[start] ~ ' · Comparaison : non incluse', uid='an') }}
+  </div>
+  <div class="adm-trend-error" data-an-error role="alert" hidden><p></p><button type="button" class="button" data-an-retry>Réessayer</button></div>
+
+  <div class="adm-tabs" role="tablist" aria-label="Sections de l’analytique">
+    {% for key, label in tabs %}<button type="button" role="tab" id="tab-{{ key }}" data-an-tab="{{ key }}" aria-controls="pane-{{ key }}" aria-selected="{{ 'true' if key == tab else 'false' }}" tabindex="{{ '0' if key == tab else '-1' }}">{{ label }}</button>{% endfor %}
+  </div>
+  <noscript><p class="adm-note">{{ icon('info', 16) }}<span>Les graphiques demandent JavaScript. Chiffre d’affaires sur la période : {{ totals.revenue|mad }} · {{ totals.orders }} commandes.</span></p></noscript>
+
+  <div role="tabpanel" id="pane-sales-detail" aria-labelledby="tab-sales-detail" data-an-pane="sales-detail"{{ '' if tab == 'sales-detail' else ' hidden' }}>
+    <p class="adm-trend-summary" data-an-summary aria-live="polite"></p>
+    <div class="adm-dash-grid">
+      {{ panel('sales-main', 'Chiffre d’affaires et commandes', 'CA en aire (axe de gauche), commandes en ligne (axe de droite), moyenne mobile 7 points du CA, comparaison en pointillés. Glissez sur le graphique pour zoomer ; les pics et creux sont annotés (écart à la moyenne des 7 points précédents, seuil 40 %).', true) }}
+      {{ panel('sales-waterfall', 'Du brut au net', 'Brut (avant remises, hors livraison) moins remises plus livraison = net. Net = somme des totaux de commande de la période.') }}
+      {{ panel('sales-forecast', 'Prévision à 30 jours (estimation)', 'Tendance linéaire du CA désaisonnalisé par jour de semaine, bande à ±1,96 écart-type des écarts observés. Estimation indicative.') }}
+      {{ box('sales-heatmap', 'Heures de pointe : jour × heure', 'Commandes valides par jour de semaine et heure (UTC) sur la période.', true) }}
+      {{ panel('sales-weekday', 'Commandes par jour de semaine', 'Nombre de commandes valides par jour de la semaine sur la période.') }}
+    </div>
+  </div>
+
+  <div role="tabpanel" id="pane-products" aria-labelledby="tab-products" data-an-pane="products"{{ '' if tab == 'products' else ' hidden' }}>
+    <div class="adm-dash-grid">
+      {{ panel('prod-top', 'Meilleures ventes (CA)', 'Dix produits au plus fort chiffre d’affaires sur la période (filtre catégorie appliqué).') }}
+      {{ panel('prod-pareto', 'Analyse ABC (Pareto)', 'Part du CA de chaque produit (barres) et part cumulée (courbe) : classe A jusqu’à 80 % du CA, B jusqu’à 95 %, C le reste.', true) }}
+      {{ panel('prod-cats', 'Répartition par catégorie', 'Part du chiffre d’affaires de chaque catégorie (le filtre catégorie ne s’applique pas ici).') }}
+      {{ box('prod-cattable', 'Catégories : CA, part et évolution', 'Évolution face à la période précédente de même durée.') }}
+      {{ box('prod-flop', 'Produits les moins vendus', 'Les dix produits vendus au plus faible chiffre d’affaires (au moins une vente).') }}
+      {{ box('prod-movers', 'Plus fortes hausses et baisses', 'Variation du CA par produit face à la période précédente de même durée.') }}
+      {{ box('prod-unsold', 'Produits sans vente', 'Produits actifs sans aucune vente sur la période.') }}
+      {{ box('prod-promos', 'Codes promo', 'Utilisation, chiffre d’affaires et remise accordée par code sur la période.') }}
+    </div>
+  </div>
+
+  <div role="tabpanel" id="pane-clients" aria-labelledby="tab-clients" data-an-pane="clients"{{ '' if tab == 'clients' else ' hidden' }}>
+    <section class="adm-kpis" data-an-kpis="clients" aria-label="Indicateurs clients"></section>
+    <div class="adm-dash-grid">
+      {{ panel('cli-newret', 'Nouveaux et récurrents', 'Clients distincts ayant commandé dans chaque période : nouveaux (première commande valide dans la période) ou récurrents.', true) }}
+      {{ box('cli-rfm', 'Segmentation RFM', 'Clients par récence (lignes) et fréquence (colonnes), puis segments.') }}
+      {{ box('cli-top', 'Meilleurs clients', 'Dix clients au plus fort chiffre d’affaires sur la période.') }}
+      {{ box('cli-cohorts', 'Rétention par cohorte d’inscription', 'Part des clients inscrits un mois donné ayant commandé ce mois-là (M0) puis les mois suivants.', true) }}
+    </div>
+  </div>
+
+  <div role="tabpanel" id="pane-geo" aria-labelledby="tab-geo" data-an-pane="geo"{{ '' if tab == 'geo' else ' hidden' }}>
+    <div class="adm-dash-grid">
+      {{ panel('geo-cities', 'Villes (chiffre d’affaires)', 'Dix villes au plus fort chiffre d’affaires sur la période.') }}
+      {{ panel('geo-payments', 'Modes de paiement', 'Part des commandes valides par mode de paiement.') }}
+      {{ box('geo-delivery', 'Livraison standard et express', 'Part des commandes et délai moyen de livraison (commandes livrées).', true) }}
+    </div>
+  </div>
+
+  <div role="tabpanel" id="pane-ops" aria-labelledby="tab-ops" data-an-pane="ops"{{ '' if tab == 'ops' else ' hidden' }}>
+    <section class="adm-kpis" data-an-kpis="ops" aria-label="Indicateurs opérationnels"></section>
+    <div class="adm-dash-grid">
+      {{ panel('ops-lifecycle', 'Délai entre les étapes', 'Durée moyenne, en heures, entre deux statuts successifs (d’après l’historique des commandes).') }}
+      {{ panel('ops-delivery', 'Délai de livraison', 'Nombre de commandes livrées selon le délai entre la commande et la livraison.') }}
+      {{ panel('ops-cancel', 'Annulations et retours', 'Part des commandes annulées ou retournées par période (annulées + retours demandés ou effectués).', true) }}
+      {{ box('ops-reasons', 'Motifs d’annulation et de retour', 'Motifs saisis depuis le début de la période.') }}
+      {{ box('ops-blocked', 'Commandes bloquées', 'Commandes restées trop longtemps dans un statut (règles affichées sous le tableau).') }}
+    </div>
+  </div>
+</div>
+{% endblock %}

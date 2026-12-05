@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Livraison &amp; retours — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Livraison &amp; retours</p><h1>Livraison et retours</h1>
+    <p>Rappel : aucune livraison réelle n’a lieu, ces conditions décrivent le fonctionnement simulé de la démonstration.</p></div>
+  <h2>Modes de livraison</h2>
+  <ul>
+    <li><b>Standard</b> : 3 à 5 jours ouvrés, {{ shipping_fee|mad }}. Offerte dès {{ FREE_SHIPPING|mad }} d’achats.</li>
+    <li><b>Express</b> : 24 à 48 h, {{ express_fee|mad }}, jamais offerte.</li>
+  </ul>
+  <h2>Suivi</h2>
+  <p>Chaque commande passe par les statuts « Confirmée », « Préparée », « Expédiée » puis « Livrée ». Retrouvez-les dans <a href="{{ url_for('orders.orders') }}">Mes commandes</a>.</p>
+  <h2>Retours</h2>
+  <p>Vous pouvez demander le retour d’une commande livrée depuis son suivi, pendant {{ 7 }} jours après la livraison, et annuler une commande tant qu’elle est « Confirmée ». Détails : <a href="{{ url_for('pages.retours') }}">Retours et rétractation</a>.</p>
+</div></main>
+{% endblock %}

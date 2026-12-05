@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Mes commandes — Vistora{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container">
+  <div class="page-intro"><p class="eyebrow dark">Mon compte</p><h1>Mes commandes</h1></div>
+  {% if not orders %}
+  <div class="empty-state"><h2>Aucune commande pour le moment</h2><p>Vos commandes apparaîtront ici.</p><a class="button primary" href="{{ url_for('catalog.home') }}">Découvrir le catalogue</a></div>
+  {% else %}
+  <ul class="orders-list">
+    {% for o in orders %}
+    <li><div><b>VIS-{{ '%05d' % o.id }}</b><small>{{ o.created_at|fr_date }} · {{ o.n_items }} article{{ 's' if o.n_items > 1 }}</small></div>
+      <span class="status-pill">{{ o.status }}</span><strong>{{ o.total|mad }}</strong>
+      <a class="button secondary" href="{{ url_for('orders.order_tracking', oid=o.id) }}">Suivre</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div></main>
+{% endblock %}

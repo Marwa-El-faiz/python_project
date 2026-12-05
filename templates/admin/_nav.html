@@ -1,0 +1,4 @@
+{#- Le menu est désormais dans admin/base.html. `nav` est conservé (vide) pour les anciens gabarits. -#}
+{% macro nav(active) -%}{%- endmacro %}
+
+{% macro csrf_field() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{%- endmacro %}

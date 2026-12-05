@@ -1,0 +1,107 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_ui.html" import export_menu with context %}
+{% block title %}Recherche par image{% endblock %}
+{% block content %}
+{#- Rendu serveur complet (pas de page vide) ; static/js/admin/imagesearch.js dessine les graphiques et actualise sans rechargement via /admin/api/image-search. -#}
+{% macro fdate(iso) %}{{ iso[8:10] }}/{{ iso[5:7] }}/{{ iso[0:4] }}{% endmacro %}
+{% set labels = {7: '7 derniers jours', 30: '30 derniers jours', 90: '90 derniers jours', 365: '12 derniers mois'} %}
+<div class="adm-page" data-imgsearch data-api="{{ url_for('admin.api_image_search') }}" data-range="{{ days }}" data-compare="{{ compare }}">
+  <div class="page-intro"><h1>Recherche par image</h1><p data-imgs-context>Période : {{ fdate(data.range['from']) }} au {{ fdate(data.range['to']) }}{% if data.compare %} · Comparaison : {{ fdate(data.compare['from']) }} au {{ fdate(data.compare['to']) }}{% else %} · Comparaison : aucune{% endif %}</p></div>
+
+  <div class="adm-toolbar" role="toolbar" aria-label="Période">
+    <div class="adm-seg" role="group" aria-label="Période">{% for v, l in [(7, '7 j'), (30, '30 j'), (90, '90 j'), (365, '12 mois')] %}<button type="button" data-imgs-set="range" data-value="{{ v }}" aria-pressed="{{ 'true' if v == days else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <div class="adm-seg" role="group" aria-label="Comparaison">{% for v, l in [('none', 'Sans comparaison'), ('prev', 'Période précédente'), ('year', 'Année précédente')] %}<button type="button" data-imgs-set="compare" data-value="{{ v }}" aria-pressed="{{ 'true' if v == compare else 'false' }}">{{ l }}</button>{% endfor %}</div>
+    <span class="adm-toolbar-sp"></span>
+    <span class="adm-updated muted" data-imgs-updated aria-live="polite"></span>
+    <button type="button" class="adm-tool" data-imgs-refresh>{{ icon('refresh', 16) }}<span>Actualiser</span></button>
+    <a class="adm-tool" href="{{ url_for('admin.search_stats') }}">{{ icon('check', 16) }}<span>Évaluer le moteur</span></a>
+    {{ export_menu(datasets=[('image_searches', 'Recherches par jour'), ('image_votes', 'Votes par produit')], range=days, follow_range=True, print=True,
+                   context='Période : ' ~ labels[days] ~ ' · Comparaison : non incluse', uid='imgs') }}
+  </div>
+  <div class="adm-trend-error" data-imgs-error role="alert" hidden><p></p><button type="button" class="button" data-imgs-retry>Réessayer</button></div>
+
+  <p class="adm-note" data-imgs-empty{% if data.has_data %} hidden{% endif %}>{{ icon('info', 16) }}<span>Aucune recherche par image sur cette période. Les aperçus faits par les administrateurs ne sont jamais comptés.</span></p>
+
+  <section class="adm-kpis" aria-label="Indicateurs clés">
+    {% for k in data.kpis %}
+    <article class="adm-kpi" data-kpi="{{ k.key }}">
+      <span class="adm-kpi-label" title="{{ k.help }}">{{ k.label }}</span>
+      <b data-kpi-value>{{ k.display }}</b>
+      <div class="adm-kpi-foot"><small class="adm-delta {{ k.tone }}" data-kpi-delta>{{ k.delta_text }}</small><span class="adm-kpi-cmp muted" data-kpi-cmp>{% if k.has_compare %}avant : {{ k.compare_display }}{% endif %}</span></div>
+      <svg class="adm-spark" viewBox="0 0 96 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{ k.spark }}"/></svg>
+      <p class="sr-only">{{ k.help }}</p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <div class="adm-dash-grid">
+    <section class="admin-panel adm-span2" aria-labelledby="imgs-trend-title">
+      <h2 id="imgs-trend-title">Recherches dans le temps</h2>
+      <p class="adm-trend-summary" data-imgs-trend-summary aria-live="polite"></p>
+      <div class="adm-trend-stage is-loading" data-imgs-stage="trend"><canvas role="img" aria-label="Nombre de recherches par image et de recherches sans résultat, par période"></canvas></div>
+      <details class="adm-data"><summary>Voir les données</summary>
+        <div class="admin-table-wrap"><table class="compare-table" data-imgs-table="trend"><thead><tr><th>Date</th><th>Recherches</th><th>Sans résultat</th></tr></thead>
+          <tbody>{% for label in data.trend.labels %}<tr><td>{{ fdate(label) }}</td><td>{{ data.trend.series[0].values[loop.index0] }}</td><td>{{ data.trend.series[1].values[loop.index0] }}</td></tr>{% endfor %}</tbody></table></div>
+      </details>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="imgs-scores-title">
+      <h2 id="imgs-scores-title">Score du meilleur résultat</h2>
+      <p class="adm-trend-summary" data-imgs-scores-summary></p>
+      <div class="adm-chart-sm" data-imgs-stage="scores"><canvas role="img" aria-label="Nombre de recherches selon la similarité de leur meilleur résultat, avec le seuil d’affichage"></canvas></div>
+      <details class="adm-data"><summary>Voir les données</summary>
+        <div class="admin-table-wrap"><table class="compare-table" data-imgs-table="scores"><thead><tr><th>Similarité</th><th>Recherches</th></tr></thead>
+          <tbody>{% for b in data.scores.bins %}<tr><td>{{ b.label }}</td><td>{{ b.count }}</td></tr>{% endfor %}</tbody></table></div>
+      </details>
+      <p class="muted adm-foot">Pour régler le seuil, regardez où se trouvent les recherches qui n’ont pas de bon résultat : le seuil doit les séparer des autres.{% if admin_role == 'super' %} <a href="{{ url_for('admin.settings_page') }}">Ouvrir les paramètres</a>.{% endif %}</p>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="imgs-lat-title">
+      <h2 id="imgs-lat-title">Durée des recherches</h2>
+      <div class="adm-pair"><div><span class="muted">Médiane</span><b data-imgs-p50>{{ data.latency.p50_display }}</b></div><div><span class="muted">95 % en dessous de</span><b data-imgs-p95>{{ data.latency.p95_display }}</b></div></div>
+      <div class="adm-chart-sm" data-imgs-stage="latency"><canvas role="img" aria-label="Nombre de recherches par tranche de durée"></canvas></div>
+      <details class="adm-data"><summary>Voir les données</summary>
+        <div class="admin-table-wrap"><table class="compare-table" data-imgs-table="latency"><thead><tr><th>Durée</th><th>Recherches</th></tr></thead>
+          <tbody>{% for b in data.latency.buckets %}<tr><td>{{ b.label }}</td><td>{{ b.count }}</td></tr>{% endfor %}</tbody></table></div>
+      </details>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="imgs-src-title">
+      <h2 id="imgs-src-title">Comment les clients cherchent</h2>
+      <ul class="hbars" data-imgs-list="sources">{% for s in data.sources %}<li><span>{{ s.label }}</span><i><b style="width: {{ s.share }}%"></b></i><em>{{ s.display }}</em></li>{% endfor %}</ul>
+      <p class="admin-empty" data-imgs-none="sources"{% if data.sources %} hidden{% endif %}>Pas de données sur cette période.</p>
+      <p class="muted adm-foot" data-imgs-engines>{% if data.engines %}Moteur : {{ data.engines|map(attribute='label')|join(', ') }}.{% endif %}</p>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="imgs-cat-title">
+      <h2 id="imgs-cat-title">Catégories les plus recherchées</h2>
+      <ul class="hbars" data-imgs-list="categories">{% for s in data.categories %}<li><span>{{ s.label }}</span><i><b style="width: {{ s.share }}%"></b></i><em>{{ s.display }}</em></li>{% endfor %}</ul>
+      <p class="admin-empty" data-imgs-none="categories"{% if data.categories %} hidden{% endif %}>Pas de données sur cette période.</p>
+      <p class="muted adm-foot">Catégorie du premier résultat affiché.</p>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="imgs-prec-title">
+      <h2 id="imgs-prec-title">Pertinence selon la position</h2>
+      <ul class="hbars" data-imgs-list="precision">{% for r in data.precision %}<li class="{{ 'is-thin' if r.thin }}"><span>Position {{ r.rank }}</span><i><b style="width: {{ r.value }}%"></b></i><em>{{ r.display }} <small>({{ r.votes }} vote{{ 's' if r.votes > 1 }})</small></em></li>{% endfor %}</ul>
+      <p class="admin-empty" data-imgs-none="precision"{% if data.precision %} hidden{% endif %}>Aucun vote avec position sur cette période.</p>
+      <p class="muted adm-foot">Part de votes « pertinent » par position du résultat. Les positions à moins de 5 votes sont estompées : trop peu pour conclure. Échantillon limité aux clients qui votent.</p>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="imgs-bad-title">
+      <h2 id="imgs-bad-title">Produits mal notés</h2>
+      <ul class="adm-top-list adm-votes" data-imgs-list="bad">{% for p in data.bad %}<li><a href="{{ p.url }}">{{ p.name }}</a><span class="vote up">{{ icon('thumbs-up', 16) }} {{ p.up }}</span><span class="vote down">{{ icon('thumbs-down', 16) }} {{ p.down }}</span></li>{% endfor %}</ul>
+      <p class="admin-empty" data-imgs-none="bad"{% if data.bad %} hidden{% endif %}>Aucun produit n’a plus de votes « non pertinent » que de votes « pertinent » (au moins 2 votes).</p>
+    </section>
+
+    <section class="admin-panel adm-span2" aria-labelledby="imgs-found-title">
+      <h2 id="imgs-found-title">Produits les plus affichés</h2>
+      <ul class="adm-top-list adm-votes" data-imgs-list="found">{% for p in data.found %}<li><a href="{{ p.url }}">{{ p.name }}</a><span>{{ p.count }} fois dans les 5 premiers</span><span class="vote">{{ p.satisfaction }} <small>({{ p.up + p.down }} vote{{ 's' if p.up + p.down > 1 }})</small></span></li>{% endfor %}</ul>
+      <p class="admin-empty" data-imgs-none="found"{% if data.found %} hidden{% endif %}>Aucun résultat affiché sur cette période.</p>
+    </section>
+  </div>
+  <template data-imgs-icon="up">{{ icon('thumbs-up', 16) }}</template>
+  <template data-imgs-icon="down">{{ icon('thumbs-down', 16) }}</template>
+  <script type="application/json" id="imgs-data">{{ data|tojson }}</script>
+</div>
+{% endblock %}

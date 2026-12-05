@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, product_card, pagination %}
+{% set prods = items|map(attribute=0)|list %}
+{% set has_scores = mode in ('image', 'both') %}
+{% block title %}{{ title if title else 'Résultats' }} — Vistora{% endblock %}
+{% block description %}{{ title or heading }} — Vistora, boutique avec recherche par image.{% endblock %}
+{% block content %}
+<main class="page-surface">
+  <div class="container">
+    <div class="breadcrumbs">
+      <a href="{{ url_for('catalog.home') }}">Accueil</a> /
+      {% if mode == 'category' %}{{ title }}
+      {% elif has_scores %}Recherche visuelle / Résultats
+      {% else %}Recherche / « {{ q }} »{% endif %}
+    </div>
+
+    <div class="query-context no-thumb">
+      {% if has_scores %}<img id="visual-thumb" alt="Photo recherchée" hidden>{% endif %}
+      <div>
+        <p class="eyebrow dark">{{ 'Recherche visuelle' if has_scores else ('Catalogue' if mode == 'category' else 'Recherche') }}</p>
+        <h1>{{ heading }}</h1>
+        <span>{% if has_scores %}Classés selon leur ressemblance avec votre photo (la similarité est un score de proximité entre vecteurs, pas une probabilité){% if q %} et filtrés par « {{ q }} »{% endif %}.{% elif mode == 'category' %}{{ title }}{% else %}Résultats pour « {{ q }} ».{% endif %}</span>
+      </div>
+      <label>{{ icon('search', 18) }}<input id="refine" placeholder="Affiner avec un mot" aria-label="Affiner avec un mot"></label>
+    </div>
+
+    {% if mode == 'category' and subs is defined and subs %}
+    <nav class="subcats" aria-label="Sous-catégories">
+      <a href="{{ url_for('catalog.category', slug=request.view_args.slug, color=color or None) }}" class="{{ 'active' if not sub }}">Tout</a>
+      {% for s in subs %}<a href="{{ url_for('catalog.category', slug=request.view_args.slug, sub=s.subcategory, color=color or None) }}" class="{{ 'active' if sub == s.subcategory }}">{{ s.subcategory }} <span>{{ s.n }}</span></a>{% endfor %}
+    </nav>
+    <nav class="subcats" aria-label="Couleurs">Couleur :
+      <a href="{{ url_for('catalog.category', slug=request.view_args.slug, sub=sub or None) }}" class="{{ 'active' if not color }}">Toutes</a>
+      {% for c in colors %}<a href="{{ url_for('catalog.category', slug=request.view_args.slug, sub=sub or None, color=c) }}" class="{{ 'active' if color == c }}">{{ c }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% if not items %}
+    <div class="empty-state">
+      <h2>{{ 'Aucun produit similaire trouvé' if has_scores else 'Aucun résultat' }}</h2>
+      <p>{% if has_scores %}Essayez une photo plus nette, avec l’objet bien visible et centré.{% else %}Essayez un autre mot, une marque ou une catégorie.{% endif %}</p>
+      {% if suggestion %}<p>Vouliez-vous dire <a href="{{ url_for('search.search', q=suggestion) }}"><b>{{ suggestion }}</b></a> ?</p>{% endif %}
+      <a class="button primary" href="{{ url_for('catalog.home') }}">Retour à l’accueil</a>
+    </div>
+    {% else %}
+    <div class="listing-toolbar">
+      <div class="active-filters"><button type="button" id="clear-filters" hidden>Effacer les filtres</button></div>
+      <select id="sort" aria-label="Trier">
+        {% if has_scores %}<option value="score">Similarité</option>{% else %}<option value="default">Pertinence</option>{% endif %}
+        <option value="price_asc">Prix croissant</option><option value="price_desc">Prix décroissant</option><option value="new">Nouveautés</option>
+      </select>
+    </div>
+    <div class="listing-layout">
+      <aside class="filters">
+        <div class="filter-title">Filtrer</div>
+        <details open><summary>Catégorie<b>+</b></summary><div class="check-list">
+          {% for cat, group in prods|groupby('category') %}<label><input type="checkbox" data-filter="category" value="{{ cat }}"> {{ cat }} <span>{{ group|length }}</span></label>{% endfor %}
+        </div></details>
+        <details open><summary>Prix<b>+</b></summary>
+          {% set top = (prods|map(attribute='price')|max)|round(0, 'ceil')|int %}
+          <div class="range"><input type="range" id="price-max" min="0" max="{{ top }}" value="{{ top }}" aria-label="Prix maximum"><span>0 MAD</span><span id="price-label">{{ top }} MAD</span></div>
+        </details>
+        <details><summary>Marque<b>+</b></summary><div class="check-list">
+          {% for b, group in prods|selectattr('brand')|groupby('brand') %}<label><input type="checkbox" data-filter="brand" value="{{ b }}"> {{ b }} <span>{{ group|length }}</span></label>{% endfor %}
+        </div></details>
+        <details><summary>Disponibilité<b>+</b></summary><div class="check-list"><label><input type="checkbox" id="in-stock"> En stock uniquement</label></div></details>
+      </aside>
+      <section class="results-grid" id="results-grid">
+        {% for p, score in items %}{{ product_card(p, score) }}{% if feedback %}
+        <form class="feedback" data-feedback action="{{ url_for('search.search_feedback') }}" method="post" aria-label="Ce résultat est-il pertinent ?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="product_id" value="{{ p.id }}">
+          <button name="vote" value="1" class="{{ 'on' if votes.get(p.id) == 1 }}">👍 Pertinent</button>
+          <button name="vote" value="-1" class="{{ 'on' if votes.get(p.id) == -1 }}">👎 Pas pertinent</button></form>{% endif %}{% endfor %}
+      </section>
+    </div>
+    <p class="no-match" id="no-match" hidden>Aucun produit ne correspond à ces filtres.</p>
+    {{ pagination(page, pages) }}
+    {% if pages > 1 %}<p class="page-note">Page {{ page }} sur {{ pages }} · le tri et les filtres s’appliquent aux produits de cette page.</p>{% endif %}
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

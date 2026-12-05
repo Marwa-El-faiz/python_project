@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Contact — Vistora{% endblock %}
+{% block description %}Contact{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Besoin d’aide</p><h1>Contact</h1></div>
+  <p>{{ shop.email }} · {{ shop.phone }} · WhatsApp {{ shop.whatsapp }} (valeurs de démonstration)</p>
+  {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="checkout-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Nom<input name="name" value="{{ values.name or (user.name if user) }}" required maxlength="80"></label>
+    <label>E-mail<input type="email" name="email" value="{{ values.email or (user.email if user) }}" required></label>
+    <label>Sujet<input name="subject" value="{{ values.subject }}" required maxlength="120"></label>
+    <label>Message<textarea name="message" rows="5" required maxlength="2000">{{ values.message }}</textarea></label>
+    <button class="button primary">Envoyer</button></form>
+</div></main>
+{% endblock %}

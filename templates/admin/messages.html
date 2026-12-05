@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><h1>Messages des clients</h1></div>
+  {% for m in rows %}<article class="admin-panel"><h3>{{ m.subject }} <span class="pill {{ 'ok' if m.handled else 'warn' }}">{{ 'Traité' if m.handled else 'À traiter' }}</span></h3>
+  <p class="muted">{{ m.name }} · {{ m.email }} · {{ m.created_at|fr_date }}</p><p>{{ m.message }}</p>
+  {% if m.reply %}<p><b>Votre réponse</b> ({{ m.replied_at|fr_date }}) : {{ m.reply }}</p>{% endif %}
+  <form method="post">{{ csrf_field() }}<input type="hidden" name="id" value="{{ m.id }}"><textarea name="reply" class="note-box" maxlength="2000" placeholder="Votre réponse…">{{ m.reply or '' }}</textarea>
+    <div class="admin-actions" style="margin-top:8px;justify-content:flex-start"><button class="button primary">Enregistrer la réponse</button>{% if not m.handled %}<button class="button secondary" name="reply" value="">Marquer comme traité</button>{% endif %}
+    <a class="button secondary" href="mailto:{{ m.email }}?subject={{ ('Re: ' ~ m.subject)|urlencode }}&body={{ (m.reply or '')|urlencode }}">Répondre par e-mail</a></div></form></article>{% else %}<p class="admin-empty">Aucun message.</p>{% endfor %}
+</div>
+{% endblock %}

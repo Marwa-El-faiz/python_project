@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Mes adresses — Vistora{% endblock %}
+{% block description %}Mes adresses{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Mon compte</p><h1>Mes adresses</h1></div>
+  {% if errors %}<div class="form-error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <ul>{% for a in addresses %}<li><b>{{ a.label }}</b>{% if a.is_default %} (par défaut){% endif %} — {{ a.full_name }}, {{ a.address }}, {{ a.city }}, {{ a.phone }}
+    <form class="inline-form" method="post" action="{{ url_for('auth.address_action', aid=a.id, action='default') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button">Par défaut</button></form>
+    <form class="inline-form" method="post" action="{{ url_for('auth.address_action', aid=a.id, action='delete') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button">Supprimer</button></form></li>{% else %}<li>Aucune adresse enregistrée.</li>{% endfor %}</ul>
+  <form class="checkout-form" method="post"><h2>Ajouter une adresse</h2><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Nom de l’adresse<input name="label" value="{{ values.label or 'Domicile' }}" maxlength="40"></label>
+    <label>Nom complet<input name="full_name" value="{{ values.full_name or user.name }}" required></label>
+    <label>Adresse<input name="address" value="{{ values.address }}" required></label>
+    <label>Ville<input name="city" list="cities" value="{{ values.city }}" required><datalist id="cities">{% for c in cities %}<option value="{{ c }}">{% endfor %}</datalist></label>
+    <label>Téléphone<input name="phone" value="{{ values.phone }}" type="tel" required></label>
+    <button class="button primary">Ajouter</button></form>
+</div></main>
+{% endblock %}

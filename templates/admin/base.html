@@ -1,0 +1,77 @@
+{#- Gabarit de l'espace professionnel : menu latéral dynamique (réductible, groupes repliables, badges), palette de recherche
+    Ctrl+K, thème clair/sombre. Le menu vient de blueprints/admin_nav.py via le context_processor de admin_api.py. Indépendant de la vitrine. -#}
+{% from "admin/_icons.html" import icon %}
+{% set super = admin_role == 'super' %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Administration{% endblock %} — Vistora Pro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <script src="{{ url_for('static', filename='js/admin-theme.js') }}"></script>
+  <link rel="modulepreload" href="{{ url_for('static', filename='js/admin/main.js') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="adm" data-api-badges="{{ url_for('admin.api_badges') }}" data-api-search="{{ url_for('admin.api_search') }}">
+<a class="adm-skip" href="#adm-content">Aller au contenu</a>
+<div class="adm-scrim" aria-hidden="true"></div>
+<aside class="adm-side" id="adm-side">
+  <div class="adm-brand">
+    <a class="adm-logo" href="{{ url_for('admin.dashboard') }}" aria-label="Vistora Pro — tableau de bord"><span class="adm-logo-full">Vistora<span>.</span> <small>Pro</small></span><span class="adm-logo-mini" aria-hidden="true">V<span>.</span></span></a>
+    <button type="button" class="adm-collapse" data-sidebar-collapse aria-pressed="false" aria-label="Réduire le menu" title="Réduire le menu">{{ icon('chevron-left', 18) }}</button>
+  </div>
+  <nav aria-label="Espace professionnel">
+    {% for g in nav_groups %}
+    <section class="adm-group{{ ' has-active' if g.active }}" data-group="{{ g.key }}">
+      <button type="button" class="adm-group-btn" data-group-toggle aria-expanded="true" aria-controls="grp-{{ g.key }}"><span>{{ g.label }}</span>{{ icon('chevron-down', 14) }}</button>
+      <ul id="grp-{{ g.key }}">
+        {% for it in g.entries %}
+        <li><a href="{{ it.url }}" class="{{ 'active' if it.active }}"{% if it.active %} aria-current="page"{% endif %} data-label="{{ it.label }}">{{ icon(it.icon) }}<span class="adm-label">{{ it.label }}</span>
+          {%- if it.badge %}<span class="adm-badge {{ it.tone }}" data-badge="{{ it.badge }}"{% if not it.count %} hidden{% endif %}><span class="n">{{ it.count }}</span><span class="sr-only"> à traiter</span></span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </nav>
+  <div class="adm-side-foot">
+    <a class="adm-shop" href="{{ url_for('catalog.home') }}" target="_blank" rel="noopener" data-label="Voir la boutique">{{ icon('external', 18) }}<span class="adm-label">Voir la boutique <small>(lecture seule)</small></span></a>
+    <div class="adm-user">
+      <button type="button" class="adm-user-btn" data-user-menu aria-haspopup="menu" aria-expanded="false" aria-controls="adm-user-pop" aria-label="Menu du compte : {{ user.name }}">
+        <span class="adm-avatar" aria-hidden="true">{{ (user.name.split()[:2]|map('first')|join)|upper }}</span>
+        <span class="adm-who adm-label"><b>{{ user.name }}</b><span>{{ 'Super-administrateur' if super else 'Gestionnaire' }}</span></span>
+        <span class="adm-label">{{ icon('chevron-down', 16) }}</span>
+      </button>
+      <div class="adm-user-pop" id="adm-user-pop" role="menu" aria-label="Compte" hidden>
+        <button type="button" role="menuitem" data-theme-toggle><span class="i-moon">{{ icon('moon', 18) }}</span><span class="i-sun">{{ icon('sun', 18) }}</span>Changer de thème</button>
+        <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button role="menuitem" class="adm-logout">{{ icon('logout', 18) }}Se déconnecter</button></form>
+      </div>
+    </div>
+  </div>
+</aside>
+<div class="adm-main">
+  <header class="adm-top">
+    <button type="button" class="adm-iconbtn adm-burger" data-sidebar-toggle aria-controls="adm-side" aria-expanded="false" aria-label="Ouvrir le menu">{{ icon('menu') }}</button>
+    <nav class="adm-crumb" aria-label="Fil d’Ariane">{% block crumb %}<span>Administration</span>{% if nav_current %}{{ icon('chevron-right', 14) }}<span>{{ nav_current[0] }}</span>{{ icon('chevron-right', 14) }}<strong>{{ nav_current[1] }}</strong>{% endif %}{% endblock %}</nav>
+    <button type="button" class="adm-search-trigger" data-palette-open aria-label="Rechercher une page, un produit, une commande ou un client" aria-keyshortcuts="Control+K Meta+K">{{ icon('search', 18) }}<span>Rechercher…</span><kbd data-kbd>Ctrl K</kbd></button>
+    <button type="button" class="adm-iconbtn" data-theme-toggle aria-pressed="false" aria-label="Changer de thème" title="Passer en thème sombre">{{ icon('moon', 18, 'i-moon') }}{{ icon('sun', 18, 'i-sun') }}</button>
+  </header>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="adm-flash {{ 'error' if cat == 'error' }}" role="status">{{ msg }}</div>{% endfor %}
+  <main id="adm-content" tabindex="-1">{% block content %}{% endblock %}</main>
+</div>
+
+<div class="adm-palette" id="adm-palette" role="dialog" aria-modal="true" aria-label="Recherche globale" hidden>
+  <div class="adm-palette-box">
+    <div class="adm-palette-field">{{ icon('search', 20) }}<input id="adm-palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="adm-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Page, produit, commande VIS-00012, client…" aria-label="Rechercher"><kbd>Échap</kbd></div>
+    <div id="adm-palette-list" role="listbox" aria-label="Résultats"></div>
+    <p class="adm-palette-help">Flèches haut et bas pour naviguer · Entrée pour ouvrir · Échap pour fermer</p>
+    <p class="sr-only" role="status" aria-live="polite" id="adm-palette-status"></p>
+  </div>
+</div>
+<script type="module" src="{{ url_for('static', filename='js/admin/main.js') }}"></script>
+</body>
+</html>

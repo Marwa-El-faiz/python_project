@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Nouveau mot de passe — Vistora{% endblock %}
+{% block description %}Nouveau mot de passe{% endblock %}
+{% block content %}
+<main class="page-surface"><div class="container legal-page">
+  <div class="page-intro"><p class="eyebrow dark">Compte</p><h1>Nouveau mot de passe</h1></div>
+  <form class="checkout-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Nouveau mot de passe<input type="password" name="password" minlength="6" required autocomplete="new-password"></label><button class="button primary">Changer le mot de passe</button></form>
+</div></main>
+{% endblock %}

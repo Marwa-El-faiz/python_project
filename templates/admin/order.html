@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import icon %}
+{% from "admin/_nav.html" import csrf_field with context %}
+{% block title %}VIS-{{ '%05d' % order.id }} — Administration — Vistora{% endblock %}
+{% block content %}
+<div class="adm-page">
+  <div class="page-intro"><p class="eyebrow dark">Administration</p><h1>Commande VIS-{{ '%05d' % order.id }}</h1><p>{{ order.created_at|fr_date }} · <span class="status-pill">{{ order.status }}</span></p></div>
+  <div class="admin-cols">
+    <section class="admin-panel">
+      <h2>Client et livraison</h2>
+      <p><b>{{ order.customer }}</b><br>{{ order.email }}</p>
+      <p>{{ order.full_name }}<br>{{ order.address }}<br>{{ order.city }}<br>{{ order.phone }}</p>
+      <p>Livraison {{ 'express' if order.delivery == 'express' else 'standard' }}{% if order.promo_code %} · code {{ order.promo_code }}{% endif %}</p>
+    </section>
+    <section class="admin-panel">
+      <h2>Suivi</h2>
+      <ol class="admin-steps">{% for s in statuses %}<li class="{{ 'done' if loop.index0 <= reached }}">{{ s }}</li>{% endfor %}</ol>
+      {% if next_status %}
+      <form method="post" action="{{ url_for('admin.order_status', oid=order.id) }}">{{ csrf_field() }}<input type="hidden" name="status" value="{{ next_status }}"><button class="button primary">Passer à « {{ next_status }} »</button></form>
+      {% elif order.status == 'Retour demandé' %}<p>Retour demandé : {{ order.return_reason or 'sans motif' }}</p>
+      <form method="post" action="{{ url_for('admin.order_return_decision', oid=order.id) }}" class="inline-form">{{ csrf_field() }}<button class="button primary" name="decision" value="accept">Accepter le retour</button> <button class="button secondary" name="decision" value="refuse">Refuser</button></form>
+      {% else %}<p class="admin-empty">{{ 'Commande livrée : plus rien à faire.' if order.status == 'Livrée' else 'Statut final : ' ~ order.status }}</p>{% endif %}
+    </section>
+  </div>
+  <div class="adm-grid">
+    <section class="admin-panel"><h2>Note interne</h2><form method="post" action="{{ url_for('admin.order_note', oid=order.id) }}">{{ csrf_field() }}<textarea name="note" class="note-box" maxlength="1000" placeholder="Visible par l’équipe uniquement">{{ order.admin_note or '' }}</textarea><button class="button secondary" style="margin-top:8px">Enregistrer la note</button></form>
+      {% if order.cancel_reason %}<p class="muted">Motif d’annulation : {{ order.cancel_reason }}</p>{% endif %}</section>
+    <section class="admin-panel"><h2>Historique</h2>{% if not history %}<p class="admin-empty">Pas d’historique (commande antérieure à la v3).</p>{% else %}<ul class="timeline">{% for h in history %}<li><b>{{ h.status }}</b>{% if h.note %} — {{ h.note }}{% endif %}<small>{{ h.created_at|fr_date }} · {{ h.by_who }}</small></li>{% endfor %}</ul>{% endif %}</section>
+  </div>
+  <section class="admin-panel no-print"><h2>Actions</h2><div class="admin-actions" style="justify-content:flex-start">
+    <a class="button secondary" target="_blank" href="{{ url_for('admin.order_print', oid=order.id, doc='delivery') }}">Imprimer le bon de livraison</a><a class="button secondary" target="_blank" href="{{ url_for('admin.order_print', oid=order.id, doc='invoice') }}">Imprimer la facture</a></div>
+    {% if can_cancel %}<form method="post" action="{{ url_for('admin.order_cancel', oid=order.id) }}" class="admin-inline-form" style="margin-top:14px" onsubmit="return confirm('Annuler cette commande et remettre le stock ?')">{{ csrf_field() }}<label>Motif de l’annulation<input name="reason" maxlength="300" placeholder="ex. client injoignable"></label><button class="button danger">Annuler la commande</button></form>{% endif %}</section>
+  <section class="admin-panel">
+    <h2>Articles</h2>
+    <ul class="admin-plain">
+      {% for i in items %}<li><a href="{{ url_for('admin.product_edit', pid=i.pid) }}">{{ i.name }}</a><span>{{ i.quantity }} × {{ i.unit_price|mad }}</span><b>{{ (i.quantity * i.unit_price)|mad }}</b></li>{% endfor %}
+      <li><span>Livraison</span><span></span><b>{{ order.shipping|mad if order.shipping else 'Offerte' }}</b></li>
+      {% if order.discount %}<li><span>Réduction</span><span></span><b>−{{ order.discount|mad }}</b></li>{% endif %}
+      <li class="total"><span>Total</span><span></span><b>{{ order.total|mad }}</b></li>
+    </ul>
+  </section>
+  <p><a class="back-link" href="{{ url_for('admin.orders') }}">{{ icon('arrow-left', 16) }} Retour aux commandes</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, product_card %}
+{% block content %}
+<main>
+  <section class="hero">
+    <div class="zellige"></div>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">La recherche qui voit comme vous</p>
+        <h1>Montre-nous,<br><em>on trouve.</em></h1>
+        <p class="hero-intro">Une photo suffit. Vistora parcourt le meilleur des boutiques marocaines pour dénicher ce qui vous ressemble.</p>
+        <button type="button" class="upload-zone" data-upload-trigger>
+          <span class="upload-icon">{{ icon('camera', 28) }}</span>
+          <span><strong>Déposez votre photo ici</strong><small>ou cliquez pour parcourir vos fichiers</small></span>
+          <span class="upload-cta">Choisir une photo</span>
+        </button>
+        <p class="upload-note">{{ icon('shield', 15) }} Votre photo reste privée et n’est jamais conservée.</p>
+      </div>
+      <div class="hero-art">
+        <div class="arch"><img src="{{ url_for('static', filename='images/vistora-hero.png') }}" alt="Babouches, théière en laiton et tapis berbère"></div>
+        <div class="floating-tag"><span>{{ icon('sparkles', 17) }}</span><div><small>Dans le catalogue</small><strong>{{ total }} pépites</strong></div></div>
+        <div class="gold-orbit"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how container">
+    <div class="section-heading centered">
+      <p class="eyebrow dark">Simple comme « Vistora »</p>
+      <h2>Comment ça marche</h2>
+      <p>De votre inspiration à la trouvaille parfaite, en quelques secondes.</p>
+    </div>
+    <div class="steps">
+      {% for n, t, d, ic in [('01','Montrez-nous','Importez une photo de ce qui vous plaît.','upload'),
+                             ('02','On cherche','Notre IA repère les formes, matières et couleurs.','sparkles'),
+                             ('03','Vous choisissez','Découvrez les pépites les plus proches de votre envie.','bag')] %}
+      <div class="step"><span class="step-number">{{ n }}</span><div class="step-icon">{{ icon(ic, 29) }}</div><h3>{{ t }}</h3><p>{{ d }}</p></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if flash_deals %}
+  <section class="flash-section">
+    <div class="container">
+      <div class="flash-head"><div><p class="eyebrow dark">Offres limitées</p><h2>Ventes flash</h2></div>
+        <div class="countdown" id="countdown" data-end="{{ flash_end }}"><span>Se termine dans</span><b>00</b>:<b>00</b>:<b>00</b></div></div>
+      <div class="flash-grid">
+        {% for p in flash_deals %}
+        <a class="flash-card" href="{{ url_for('catalog.product', pid=p.id) }}"><img src="{{ p|product_image }}" alt="{{ p.name }}"><div>
+          <span class="product-badge">−{{ discount_pct(p) }} %</span><h3>{{ p.name }}</h3>
+          <p><b>{{ p.price|mad }}</b> <del>{{ p.old_price|mad }}</del></p>
+          <div class="sold-bar"><i style="width: {{ p.sold_pct }}%"></i></div><small>{{ p.sold_pct }} % vendus · {{ p.stock }} restant{{ 's' if p.stock > 1 }}</small></div></a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if max_discount %}
+  <section class="deal" id="bons-plans">
+    <div class="zellige"></div>
+    <div class="container deal-inner">
+      <div><p class="eyebrow">Les bons plans du souk</p><h2>Le beau, au bon prix.</h2><p>Une sélection inspirée, jusqu’à <strong>−{{ max_discount }} %</strong>.</p></div>
+      <a class="button primary" href="{{ url_for('catalog.category', slug='bons-plans') }}">Voir les offres {{ icon('arrow', 18) }}</a>
+      <span class="deal-mark">−{{ max_discount }}%</span>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="categories container">
+    <div class="section-heading split"><div><p class="eyebrow dark">Explorez autrement</p><h2>Un univers pour chaque envie</h2></div>
+      <a href="{{ url_for('catalog.category', slug='nouveautes') }}">Toutes les nouveautés {{ icon('arrow', 18) }}</a></div>
+    <div class="category-grid">
+      {% for cat, label in [('Maison','Objets qui ont une âme'), ('Mode','L’allure, autrement'), ('Artisanat','Le geste marocain')] %}
+      <a class="category-card category-{{ loop.index }}" href="{{ url_for('catalog.category', slug=cat) }}">
+        {% if covers[cat] %}<img src="{{ url_for('catalog.dataset_file', filename=covers[cat].split('dataset/',1)[-1]) }}" alt="">{% endif %}
+        <span class="category-overlay"><small>{{ label }}</small><strong>{{ cat }}</strong><i>{{ icon('arrow', 19) }}</i></span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="selection" id="selection">
+    <div class="container">
+      <div class="section-heading split"><div><p class="eyebrow dark">Choisis avec soin</p><h2>Nos pépites du moment</h2></div>
+        <a href="{{ url_for('catalog.category', slug='nouveautes') }}">Voir toute la sélection {{ icon('arrow', 18) }}</a></div>
+      <div class="product-grid">{% for p in suggestions %}{{ product_card(p) }}{% endfor %}</div>
+    </div>
+  </section>
+
+  {% if recent %}
+  <section class="selection"><div class="container">
+    <div class="section-heading split"><div><p class="eyebrow dark">Votre parcours</p><h2>Récemment consultés</h2></div></div>
+    <div class="product-grid">{% for p in recent %}{{ product_card(p) }}{% endfor %}</div></div></section>
+  {% endif %}
+
+  <section class="promise container">
+    <div>{{ icon('sparkles') }}<h3>Sélection singulière</h3><p>Des pièces choisies, jamais vues partout.</p></div>
+    <div>{{ icon('shield') }}<h3>Paiement sécurisé</h3><p>Vos achats sont protégés à chaque étape.</p></div>
+    <div>{{ icon('truck') }}<h3>Livraison au Maroc</h3><p>Suivez votre commande jusqu’à chez vous.</p></div>
+  </section>
+</main>
+{% endblock %}

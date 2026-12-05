@@ -1,0 +1,33 @@
+# Évaluation du moteur CBIR
+
+- Moteur : `cbir.baseline_engine`
+- Mode : photos de requête (eval/queries), niveau catégorie · 130 requêtes · top_k = 10
+
+## Résultats globaux
+
+| Mesure | Valeur |
+|---|---|
+| Precision@1 | 100 % |
+| Precision@3 | 100 % |
+| Precision@5 | 100 % |
+| Bonne catégorie en 1re position | 100 % |
+| Rang moyen inverse (MRR) | 1.00 |
+
+## Par catégorie
+
+| Catégorie | Requêtes | P@1 | P@3 | P@5 |
+|---|---|---|---|---|
+| Mode | 130 | 100 % | 100 % | 100 % |
+
+## Confusions (requêtes dont le 1er résultat est d'une autre catégorie)
+
+Aucune.
+
+## Seuil d'affichage proposé
+
+- Mode absolu : impossible à calculer (il faut des bons ET des mauvais résultats).
+- Mode relatif : impossible à calculer (il faut des bons ET des mauvais résultats).
+
+Si l'écart entre bons et mauvais scores est faible, le seuil ne sépare pas vraiment : préférer le mode relatif, 
+ou améliorer le moteur. Une proximité visuelle n'est pas une identité de catégorie (cahier des charges §10).
+
